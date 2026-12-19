@@ -28,6 +28,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+plt.rcParams["font.sans-serif"] = [
+    "Microsoft YaHei",
+    "SimHei",
+    "Noto Sans CJK SC",
+    "Arial Unicode MS",
+    "DejaVu Sans",
+]
+plt.rcParams["axes.unicode_minus"] = False
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
@@ -69,6 +78,49 @@ MODEL_LABELS = {
     "rf": "Random Forest",
     "hgb": "HistGradientBoosting",
     "dummy": "Base rate (prior)",
+}
+
+MODEL_LABEL_ZH = {
+    "Logistic Regression": "逻辑回归",
+    "Random Forest": "随机森林",
+    "HistGradientBoosting": "直方梯度提升",
+    "Base rate (prior)": "先验基准",
+    "StatsBomb xG (provider)": "StatsBomb xG（外部基线）",
+}
+
+SCOPE_LABEL_ZH = {
+    "laliga_2015_16": "2015/16 西甲",
+    "premier_league_2015_16": "2015/16 英超",
+    "serie_a_2015_16": "2015/16 意甲",
+    "complete_season": "2015/16 三大联赛合计",
+    "world_cup_2018": "2018 世界杯",
+    "world_cup_2022": "2022 世界杯",
+    "world_cup": "2018+2022 世界杯合计",
+    "clasico": "2009/10–2017/18 国家德比",
+    "overall": "全部数据总体",
+}
+
+FEATURE_LABEL_ZH = {
+    "distance": "射门距离",
+    "angle_deg": "射门角度",
+    "abs_y": "横向位置绝对值",
+    "has_freeze_frame": "有定格帧",
+    "ff_opponents_in_cone": "锥形区域防守球员数",
+    "ff_teammates_in_cone": "锥形区域队友数",
+    "ff_opponents_close": "近距离防守球员数",
+    "ff_nearest_opponent": "最近防守球员距离",
+    "ff_gk_distance_to_goal": "门将距球门距离",
+    "ff_gk_x": "门将横向位置",
+    "under_pressure": "受压",
+    "first_time": "一脚射门",
+    "deflected": "折射",
+    "one_on_one": "单刀",
+    "aerial_won": "争顶获胜",
+    "open_goal": "空门",
+    "follows_dribble": "过人后射门",
+    "shot_type": "射门类型",
+    "body_part": "身体部位",
+    "technique": "技术动作",
 }
 
 SCOPE_DEFINITIONS = [
@@ -446,12 +498,12 @@ def main():
             group["observed_rate"],
             marker="o",
             linewidth=1.8,
-            label=label,
+            label=MODEL_LABEL_ZH.get(label, label),
         )
-    ax.plot([0, 1], [0, 1], linestyle="--", color="grey", linewidth=1, label="Perfect")
-    ax.set_xlabel("Mean predicted probability")
-    ax.set_ylabel("Observed goal rate")
-    ax.set_title("Calibration on the complete 2022 World Cup holdout")
+    ax.plot([0, 1], [0, 1], linestyle="--", color="grey", linewidth=1, label="完美校准")
+    ax.set_xlabel("平均预测概率")
+    ax.set_ylabel("实际进球率")
+    ax.set_title("2022 世界杯完整测试集校准曲线")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.grid(alpha=0.25)
@@ -463,14 +515,16 @@ def main():
     # Model comparison bar chart (test set only; CV is in the CSV).
     plot_df = metrics_df[metrics_df["model"] != "StatsBomb xG (provider)"].copy()
     statsbomb_row = metrics_df[metrics_df["model"] == "StatsBomb xG (provider)"].iloc[0]
-    labels = list(plot_df["model"]) + ["StatsBomb xG (provider)"]
+    labels = [MODEL_LABEL_ZH.get(label, label) for label in plot_df["model"]] + [
+        "StatsBomb xG（外部基线）"
+    ]
     log_losses = list(plot_df["test_log_loss"]) + [statsbomb_row["test_log_loss"]]
     briers = list(plot_df["test_brier"]) + [statsbomb_row["test_brier"]]
     positions = np.arange(len(labels))
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
     for ax, values, title, ylabel in [
-        (axes[0], log_losses, "Test log loss (lower is better)", "Log loss"),
-        (axes[1], briers, "Test Brier score (lower is better)", "Brier"),
+        (axes[0], log_losses, "测试集 log loss（越低越好）", "对数损失（log loss）"),
+        (axes[1], briers, "测试集 Brier 分数（越低越好）", "Brier 分数"),
     ]:
         bars = ax.bar(positions, values, color="#4477AA")
         ax.set_xticks(positions)
@@ -487,7 +541,7 @@ def main():
                 va="bottom",
                 fontsize=8,
             )
-    fig.suptitle("xG model comparison on the complete 2022 World Cup holdout")
+    fig.suptitle("2022 世界杯测试集 xG 模型对比")
     fig.tight_layout()
     fig.savefig(args.figures_dir / "model_comparison.png", dpi=160)
     plt.close(fig)
@@ -504,20 +558,27 @@ def main():
             x_positions - width / 2,
             season_df["model_log_loss"],
             width,
-            label=f"{best_label} (OOF/holdout)",
+            label=f"{MODEL_LABEL_ZH.get(best_label, best_label)}（OOF/测试集）",
             color="#4477AA",
         )
         ax.bar(
             x_positions + width / 2,
             season_df["statsbomb_log_loss"],
             width,
-            label="StatsBomb xG",
+            label="StatsBomb xG（外部基线）",
             color="#AA3377",
         )
         ax.set_xticks(x_positions)
-        ax.set_xticklabels(season_df["scope_label"], rotation=25, ha="right", fontsize=8)
-        ax.set_ylabel("Log loss (lower is better)")
-        ax.set_title("xG log loss by season / competition")
+        ax.set_xticklabels(
+            [SCOPE_LABEL_ZH.get(key, label) for key, label in zip(
+                season_df["scope_key"], season_df["scope_label"]
+            )],
+            rotation=25,
+            ha="right",
+            fontsize=8,
+        )
+        ax.set_ylabel("对数损失（log loss，越低越好）")
+        ax.set_title("各赛季 / 赛事 xG 对数损失")
         ax.grid(axis="y", alpha=0.25)
         ax.legend(fontsize=8)
         fig.tight_layout()
@@ -546,10 +607,17 @@ def main():
     importance_df.to_csv(args.out_dir / "feature_importance.csv", index=False)
 
     top = importance_df.head(15).iloc[::-1]
-    fig, ax = plt.subplots(figsize=(7, 5.5))
-    ax.barh(top["feature"], top["importance_mean"], xerr=top["importance_std"], color="#AA3377")
-    ax.set_xlabel("Permutation importance (decrease in log loss)")
-    ax.set_title(f"Permutation importance: {best_label} (2022 World Cup holdout)")
+    fig, ax = plt.subplots(figsize=(7.5, 5.8))
+    ax.barh(
+        [FEATURE_LABEL_ZH.get(feature, feature) for feature in top["feature"]],
+        top["importance_mean"],
+        xerr=top["importance_std"],
+        color="#AA3377",
+    )
+    ax.set_xlabel("排列重要性（log loss 下降量）")
+    ax.set_title(
+        f"排列重要性：{MODEL_LABEL_ZH.get(best_label, best_label)}（2022 世界杯测试集）"
+    )
     ax.grid(axis="x", alpha=0.25)
     fig.tight_layout()
     fig.savefig(args.figures_dir / "feature_importance.png", dpi=160)

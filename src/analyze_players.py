@@ -23,6 +23,20 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+plt.rcParams["font.sans-serif"] = [
+    "Microsoft YaHei",
+    "SimHei",
+    "Noto Sans CJK SC",
+    "Arial Unicode MS",
+    "DejaVu Sans",
+]
+plt.rcParams["axes.unicode_minus"] = False
+
+PLAYER_LABELS = {
+    "Lionel Messi": "梅西",
+    "Cristiano Ronaldo": "C罗",
+}
+
 TARGET_PLAYERS = {
     5503: "Lionel Messi",
     5207: "Cristiano Ronaldo",
@@ -265,27 +279,27 @@ def aggregate_player(player_match, matches, player_id, scope, label):
 
 
 PERCENTILE_METRICS = [
-    ("p90_npg", "Non-penalty goals /90", "higher"),
-    ("p90_npxg", "Non-penalty xG /90", "higher"),
-    ("p90_xa", "xA /90", "higher"),
-    ("p90_shots", "Shots /90", "higher"),
-    ("p90_key_passes", "Key passes /90", "higher"),
-    ("p90_progressive_passes", "Progressive passes /90", "higher"),
-    ("p90_passes_into_box", "Passes into box /90", "higher"),
-    ("p90_progressive_carries", "Progressive carries /90", "higher"),
-    ("p90_dribbles_completed", "Dribbles completed /90", "higher"),
-    ("p90_pressures", "Pressures /90", "higher"),
-    ("p90_tackles_won", "Tackles won /90", "higher"),
-    ("p90_interceptions", "Interceptions /90", "higher"),
-    ("p90_blocks", "Blocks /90", "higher"),
-    ("p90_clearances", "Clearances /90", "higher"),
-    ("pass_pct", "Pass accuracy", "higher"),
-    ("pass_under_pressure_pct", "Pass accuracy under pressure", "higher"),
-    ("conversion_pct", "Shot conversion", "higher"),
-    ("p90_dispossessed", "Dispossessed /90", "lower"),
-    ("p90_miscontrols", "Miscontrols /90", "lower"),
-    ("p90_aerials_lost", "Aerials lost /90", "lower"),
-    ("p90_fouls_committed", "Fouls committed /90", "lower"),
+    ("p90_npg", "非点球进球/90", "higher"),
+    ("p90_npxg", "非点球 xG/90", "higher"),
+    ("p90_xa", "xA/90", "higher"),
+    ("p90_shots", "射门/90", "higher"),
+    ("p90_key_passes", "关键传球/90", "higher"),
+    ("p90_progressive_passes", "推进传球/90", "higher"),
+    ("p90_passes_into_box", "传入禁区/90", "higher"),
+    ("p90_progressive_carries", "推进带球/90", "higher"),
+    ("p90_dribbles_completed", "成功过人/90", "higher"),
+    ("p90_pressures", "压迫/90", "higher"),
+    ("p90_tackles_won", "抢断成功/90", "higher"),
+    ("p90_interceptions", "拦截/90", "higher"),
+    ("p90_blocks", "封堵/90", "higher"),
+    ("p90_clearances", "解围/90", "higher"),
+    ("pass_pct", "传球成功率", "higher"),
+    ("pass_under_pressure_pct", "受压传球成功率", "higher"),
+    ("conversion_pct", "射门转化率", "higher"),
+    ("p90_dispossessed", "被抢断/90", "lower"),
+    ("p90_miscontrols", "停球失误/90", "lower"),
+    ("p90_aerials_lost", "争顶失败/90", "lower"),
+    ("p90_fouls_committed", "犯规/90", "lower"),
 ]
 
 
@@ -341,7 +355,7 @@ def plot_percentile_profile(player_scope_stats, out_csv, out_path):
             positions + offset,
             values,
             height,
-            label=player,
+            label=PLAYER_LABELS[player],
             color=PLAYER_COLORS[player],
         )
         for y, value in zip(positions + offset, values):
@@ -353,8 +367,8 @@ def plot_percentile_profile(player_scope_stats, out_csv, out_path):
         fontsize=8,
     )
     ax.set_xlim(0, 108)
-    ax.set_xlabel("Percentile among La Liga 2015/16 forwards (min 900 min); higher = better")
-    ax.set_title("Complete-season percentile profile: Messi vs Ronaldo")
+    ax.set_xlabel("在 2015/16 西甲前锋中的百分位（≥900 分钟）；越高越好")
+    ax.set_title("完整赛季百分位画像：梅西 vs C罗")
     ax.invert_yaxis()
     ax.grid(axis="x", alpha=0.25)
     ax.legend(
@@ -372,16 +386,16 @@ def plot_percentile_profile(player_scope_stats, out_csv, out_path):
 def plot_per90(comparison, out_path):
     laliga = comparison[comparison["scope"] == "laliga_2015_16"]
     metrics = [
-        ("p90_npg", "Non-penalty goals"),
-        ("p90_npxg", "Non-penalty xG (StatsBomb)"),
-        ("p90_xa", "xA (StatsBomb)"),
-        ("p90_shots", "Shots"),
-        ("p90_progressive_passes", "Progressive passes"),
-        ("p90_final_third_passes", "Final-third passes"),
-        ("p90_passes_into_box", "Passes into box"),
-        ("p90_progressive_carries", "Progressive carries"),
-        ("p90_dribbles_completed", "Dribbles completed"),
-        ("p90_pressures", "Pressures"),
+        ("p90_npg", "非点球进球"),
+        ("p90_npxg", "非点球 xG（StatsBomb）"),
+        ("p90_xa", "xA（StatsBomb）"),
+        ("p90_shots", "射门"),
+        ("p90_progressive_passes", "推进传球"),
+        ("p90_final_third_passes", "前场三区传球"),
+        ("p90_passes_into_box", "传入禁区"),
+        ("p90_progressive_carries", "推进带球"),
+        ("p90_dribbles_completed", "成功过人"),
+        ("p90_pressures", "压迫"),
     ]
     fig, axes = plt.subplots(2, 5, figsize=(18, 7))
     for ax, (column, title) in zip(axes.flat, metrics):
@@ -390,12 +404,12 @@ def plot_per90(comparison, out_path):
             row = laliga[laliga["player"] == player]
             values.append(float(row[column].iloc[0]) if not row.empty else np.nan)
         bars = ax.bar(
-            ["Messi", "Ronaldo"],
+            ["梅西", "C罗"],
             values,
             color=[PLAYER_COLORS["Lionel Messi"], PLAYER_COLORS["Cristiano Ronaldo"]],
         )
         ax.set_title(title, fontsize=10)
-        ax.set_ylabel("Per 90 minutes")
+        ax.set_ylabel("每 90 分钟")
         ax.grid(axis="y", alpha=0.25)
         for bar, value in zip(bars, values):
             if np.isfinite(value):
@@ -409,7 +423,7 @@ def plot_per90(comparison, out_path):
                 )
         finite_values = [v for v in values if np.isfinite(v)]
         ax.set_ylim(0, max(finite_values + [0.1]) * 1.22)
-    fig.suptitle("Messi vs Ronaldo, La Liga 2015/16 complete season (per 90 minutes)", fontsize=14)
+    fig.suptitle("梅西 vs C罗：2015/16 西甲完整赛季（每 90 分钟）", fontsize=14)
     fig.tight_layout(rect=[0, 0, 1, 0.96])
     fig.savefig(out_path, dpi=160)
     plt.close(fig)
@@ -418,11 +432,11 @@ def plot_per90(comparison, out_path):
 def plot_goals_vs_xg(comparison, out_path):
     laliga = comparison[comparison["scope"] == "laliga_2015_16"]
     metrics = [
-        ("goals", "Goals"),
-        ("npg", "Non-penalty goals"),
-        ("xg", "xG (StatsBomb)"),
-        ("npxg", "Non-penalty xG"),
-        ("xa", "xA (StatsBomb)"),
+        ("goals", "进球"),
+        ("npg", "非点球进球"),
+        ("xg", "xG（StatsBomb）"),
+        ("npxg", "非点球 xG"),
+        ("xa", "xA（StatsBomb）"),
     ]
     positions = np.arange(len(metrics))
     width = 0.36
@@ -434,7 +448,7 @@ def plot_goals_vs_xg(comparison, out_path):
             positions + offset,
             values,
             width,
-            label=player,
+            label=PLAYER_LABELS[player],
             color=PLAYER_COLORS[player],
         )
         for bar, value in zip(bars, values):
@@ -447,9 +461,9 @@ def plot_goals_vs_xg(comparison, out_path):
                 fontsize=8,
             )
     ax.set_xticks(positions)
-    ax.set_xticklabels([label for _, label in metrics])
-    ax.set_ylabel("Total over the complete season")
-    ax.set_title("La Liga 2015/16 complete season: output vs expected output")
+    ax.set_xticklabels([label for _, label in metrics], fontsize=8)
+    ax.set_ylabel("完整赛季总量")
+    ax.set_title("2015/16 西甲完整赛季：实际产出与预期产出")
     ax.legend()
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()
@@ -459,15 +473,15 @@ def plot_goals_vs_xg(comparison, out_path):
 
 def plot_scope_stability(comparison, out_path):
     scopes = [
-        ("laliga_2015_16", "La Liga 15/16"),
-        ("world_cup_2018", "WC 2018"),
-        ("world_cup_2022", "WC 2022"),
-        ("clasico", "Clásico"),
-        ("overall", "Overall"),
+        ("laliga_2015_16", "2015/16 西甲"),
+        ("world_cup_2018", "2018 世界杯"),
+        ("world_cup_2022", "2022 世界杯"),
+        ("clasico", "国家德比"),
+        ("overall", "全部数据总体"),
     ]
     metrics = [
-        ("p90_npg", "Non-penalty goals per 90"),
-        ("p90_xa", "xA per 90"),
+        ("p90_npg", "每 90 分钟非点球进球"),
+        ("p90_xa", "每 90 分钟 xA"),
     ]
     fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
     for ax, (column, title) in zip(axes, metrics):
@@ -484,15 +498,16 @@ def plot_scope_stability(comparison, out_path):
                 positions + offset,
                 values,
                 width,
-                label=player,
+                label=PLAYER_LABELS[player],
                 color=PLAYER_COLORS[player],
             )
         ax.set_xticks(positions)
         ax.set_xticklabels([label for _, label in scopes])
         ax.set_title(title)
+        ax.set_ylabel("每 90 分钟")
         ax.grid(axis="y", alpha=0.25)
         ax.legend(fontsize=8)
-    fig.suptitle("Messi vs Ronaldo across complete season / tournament / overall scopes (per 90)")
+    fig.suptitle("梅西 vs C罗：完整赛季 / 赛事 / 总体口径对比（每 90 分钟）")
     fig.tight_layout(rect=[0, 0, 1, 0.95])
     fig.savefig(out_path, dpi=160)
     plt.close(fig)
