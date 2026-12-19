@@ -1,0 +1,111 @@
+match_id,match_date,competition,season,home_team,away_team,scopes,scope_laliga_2015_16,scope_clasico,scope_world_cup,has_extra_time,has_shootout,match_end_min,n_events,n_shots,n_goals
+69262,2009-11-29,La Liga,2009/2010,Barcelona,Real Madrid,clasico,0,1,0,0,0,93.12,3906,24,1
+69259,2010-04-10,La Liga,2009/2010,Real Madrid,Barcelona,clasico,0,1,0,0,0,94.13,3688,24,2
+69299,2010-11-29,La Liga,2010/2011,Barcelona,Real Madrid,clasico,0,1,0,0,0,94.18,3975,19,5
+69245,2011-04-16,La Liga,2010/2011,Real Madrid,Barcelona,clasico,0,1,0,0,0,93.98,3794,23,2
+69334,2011-12-10,La Liga,2011/2012,Real Madrid,Barcelona,clasico,0,1,0,0,0,94.47,4049,28,4
+69324,2012-04-21,La Liga,2011/2012,Barcelona,Real Madrid,clasico,0,1,0,0,0,94.18,3616,28,3
+70300,2012-10-07,La Liga,2012/2013,Barcelona,Real Madrid,clasico,0,1,0,0,0,93.12,3675,19,4
+70272,2013-03-02,La Liga,2012/2013,Real Madrid,Barcelona,clasico,0,1,0,0,0,93.6,3867,19,3
+70293,2013-10-26,La Liga,2013/2014,Barcelona,Real Madrid,clasico,0,1,0,0,0,93.12,3693,24,3
+265857,2014-03-23,La Liga,2013/2014,Real Madrid,Barcelona,clasico,0,1,0,0,0,93.0,3905,31,7
+267085,2014-10-25,La Liga,2014/2015,Real Madrid,Barcelona,clasico,0,1,0,0,0,93.37,3839,32,4
+267183,2015-03-22,La Liga,2014/2015,Barcelona,Real Madrid,clasico,0,1,0,0,0,92.8,3823,30,3
+266236,2015-08-23,La Liga,2015/2016,Athletic Club,Barcelona,laliga_2015_16,1,0,0,0,0,94.07,3775,16,1
+3825567,2015-08-23,La Liga,2015/2016,Sporting Gijón,Real Madrid,laliga_2015_16,1,0,0,0,0,94.23,3767,33,0
+267422,2015-08-29,La Liga,2015/2016,Barcelona,Málaga,laliga_2015_16,1,0,0,0,0,93.05,3361,27,1
+3825572,2015-08-29,La Liga,2015/2016,Real Madrid,Real Betis,laliga_2015_16,1,0,0,0,0,93.07,3430,28,5
+266166,2015-09-12,La Liga,2015/2016,Atlético Madrid,Barcelona,laliga_2015_16,1,0,0,0,0,92.03,3967,25,3
+3825581,2015-09-12,La Liga,2015/2016,Espanyol,Real Madrid,laliga_2015_16,1,0,0,0,0,90.12,3600,30,6
+3825590,2015-09-19,La Liga,2015/2016,Real Madrid,Granada,laliga_2015_16,1,0,0,0,0,94.03,3660,32,1
+266490,2015-09-20,La Liga,2015/2016,Barcelona,Levante UD,laliga_2015_16,1,0,0,0,0,92.25,3760,31,5
+266467,2015-09-23,La Liga,2015/2016,Celta Vigo,Barcelona,laliga_2015_16,1,0,0,0,0,91.95,3419,37,5
+3825602,2015-09-23,La Liga,2015/2016,Athletic Club,Real Madrid,laliga_2015_16,1,0,0,0,0,93.12,3677,35,3
+267611,2015-09-26,La Liga,2015/2016,Barcelona,Las Palmas,laliga_2015_16,1,0,0,0,0,93.15,3580,26,3
+3825606,2015-09-26,La Liga,2015/2016,Real Madrid,Málaga,laliga_2015_16,1,0,0,0,0,94.05,3517,43,0
+3825617,2015-10-03,La Liga,2015/2016,Sevilla,Barcelona,laliga_2015_16,1,0,0,0,0,93.97,3212,40,3
+3825621,2015-10-04,La Liga,2015/2016,Atlético Madrid,Real Madrid,laliga_2015_16,1,0,0,0,0,93.15,3949,27,2
+3825625,2015-10-17,La Liga,2015/2016,Real Madrid,Levante UD,laliga_2015_16,1,0,0,0,0,93.22,3610,38,3
+3825627,2015-10-17,La Liga,2015/2016,Barcelona,Rayo Vallecano,laliga_2015_16,1,0,0,0,0,92.22,3759,36,7
+3825635,2015-10-24,La Liga,2015/2016,Celta Vigo,Real Madrid,laliga_2015_16,1,0,0,0,0,95.38,3803,31,4
+3825637,2015-10-25,La Liga,2015/2016,Barcelona,Eibar,laliga_2015_16,1,0,0,0,0,94.9,3314,21,4
+3825643,2015-10-31,La Liga,2015/2016,Real Madrid,Las Palmas,laliga_2015_16,1,0,0,0,0,93.47,4185,25,4
+3825645,2015-10-31,La Liga,2015/2016,Getafe,Barcelona,laliga_2015_16,1,0,0,0,0,93.03,3795,21,2
+3825660,2015-11-08,La Liga,2015/2016,Barcelona,Villarreal,laliga_2015_16,1,0,0,0,0,92.02,3588,25,3
+3825661,2015-11-08,La Liga,2015/2016,Sevilla,Real Madrid,laliga_2015_16,1,0,0,0,0,93.07,3868,43,5
+266424,2015-11-21,La Liga,2015/2016,Real Madrid,Barcelona,clasico|laliga_2015_16,1,1,0,0,0,91.93,3860,31,4
+266885,2015-11-28,La Liga,2015/2016,Barcelona,Real Sociedad,laliga_2015_16,1,0,0,0,0,93.03,3676,22,4
+3825678,2015-11-29,La Liga,2015/2016,Eibar,Real Madrid,laliga_2015_16,1,0,0,0,0,93.08,3448,25,2
+267274,2015-12-05,La Liga,2015/2016,Valencia,Barcelona,laliga_2015_16,1,0,0,0,0,93.08,3965,26,2
+3825681,2015-12-05,La Liga,2015/2016,Real Madrid,Getafe,laliga_2015_16,1,0,0,0,0,92.08,3932,23,5
+266961,2015-12-12,La Liga,2015/2016,Barcelona,RC Deportivo La Coruña,laliga_2015_16,1,0,0,0,0,94.08,3915,31,4
+3825695,2015-12-13,La Liga,2015/2016,Villarreal,Real Madrid,laliga_2015_16,1,0,0,0,0,94.0,3634,27,1
+3825700,2015-12-20,La Liga,2015/2016,Real Madrid,Rayo Vallecano,laliga_2015_16,1,0,0,0,0,91.92,3509,39,12
+267327,2015-12-30,La Liga,2015/2016,Barcelona,Real Betis,laliga_2015_16,1,0,0,0,0,92.02,3497,29,3
+3825710,2015-12-30,La Liga,2015/2016,Real Madrid,Real Sociedad,laliga_2015_16,1,0,0,0,0,93.03,3767,36,4
+266670,2016-01-02,La Liga,2015/2016,Espanyol,Barcelona,laliga_2015_16,1,0,0,0,0,92.1,3467,14,0
+3825718,2016-01-03,La Liga,2015/2016,Valencia,Real Madrid,laliga_2015_16,1,0,0,0,0,92.98,3680,29,4
+266620,2016-01-09,La Liga,2015/2016,Barcelona,Granada,laliga_2015_16,1,0,0,0,0,92.03,3948,25,4
+3825724,2016-01-09,La Liga,2015/2016,Real Madrid,RC Deportivo La Coruña,laliga_2015_16,1,0,0,0,0,91.18,3851,41,5
+266149,2016-01-17,La Liga,2015/2016,Barcelona,Athletic Club,laliga_2015_16,1,0,0,0,0,91.98,3529,29,6
+3825739,2016-01-17,La Liga,2015/2016,Real Madrid,Sporting Gijón,laliga_2015_16,1,0,0,0,0,92.03,3947,26,6
+265894,2016-01-23,La Liga,2015/2016,Málaga,Barcelona,laliga_2015_16,1,0,0,0,0,94.03,3270,25,3
+3825746,2016-01-24,La Liga,2015/2016,Real Betis,Real Madrid,laliga_2015_16,1,0,0,0,0,94.13,3834,25,2
+267576,2016-01-30,La Liga,2015/2016,Barcelona,Atlético Madrid,laliga_2015_16,1,0,0,0,0,93.03,3784,17,3
+3825757,2016-01-31,La Liga,2015/2016,Real Madrid,Espanyol,laliga_2015_16,1,0,0,0,0,92.1,3851,33,5
+266160,2016-02-07,La Liga,2015/2016,Levante UD,Barcelona,laliga_2015_16,1,0,0,0,0,92.18,3513,25,1
+3825764,2016-02-07,La Liga,2015/2016,Granada,Real Madrid,laliga_2015_16,1,0,0,0,0,93.17,3802,28,3
+3825770,2016-02-13,La Liga,2015/2016,Real Madrid,Athletic Club,laliga_2015_16,1,0,0,0,0,92.03,3793,30,6
+266254,2016-02-14,La Liga,2015/2016,Barcelona,Celta Vigo,laliga_2015_16,1,0,0,0,0,92.07,3541,30,7
+266815,2016-02-17,La Liga,2015/2016,Sporting Gijón,Barcelona,laliga_2015_16,1,0,0,0,0,93.05,3771,23,4
+267273,2016-02-20,La Liga,2015/2016,Las Palmas,Barcelona,laliga_2015_16,1,0,0,0,0,93.28,4091,28,3
+3825785,2016-02-21,La Liga,2015/2016,Málaga,Real Madrid,laliga_2015_16,1,0,0,0,0,94.08,3145,25,2
+3825787,2016-02-27,La Liga,2015/2016,Real Madrid,Atlético Madrid,laliga_2015_16,1,0,0,0,0,93.4,4022,25,1
+265839,2016-02-28,La Liga,2015/2016,Barcelona,Sevilla,laliga_2015_16,1,0,0,0,0,92.1,3841,27,3
+3825798,2016-03-02,La Liga,2015/2016,Levante UD,Real Madrid,laliga_2015_16,1,0,0,0,0,94.2,3683,33,3
+266653,2016-03-03,La Liga,2015/2016,Rayo Vallecano,Barcelona,laliga_2015_16,1,0,0,0,0,90.3,3221,29,6
+3825806,2016-03-05,La Liga,2015/2016,Real Madrid,Celta Vigo,laliga_2015_16,1,0,0,0,0,92.02,3895,28,8
+266056,2016-03-06,La Liga,2015/2016,Eibar,Barcelona,laliga_2015_16,1,0,0,0,0,92.12,3923,17,4
+266498,2016-03-12,La Liga,2015/2016,Barcelona,Getafe,laliga_2015_16,1,0,0,0,0,92.02,3755,21,5
+3825879,2016-03-13,La Liga,2015/2016,Las Palmas,Real Madrid,laliga_2015_16,1,0,0,0,0,93.05,3659,27,3
+266106,2016-03-20,La Liga,2015/2016,Villarreal,Barcelona,laliga_2015_16,1,0,0,0,0,94.88,3620,30,3
+3825820,2016-03-20,La Liga,2015/2016,Real Madrid,Sevilla,laliga_2015_16,1,0,0,0,0,92.03,3576,34,4
+267533,2016-04-02,La Liga,2015/2016,Barcelona,Real Madrid,clasico|laliga_2015_16,1,1,0,0,0,92.03,3700,29,3
+266664,2016-04-09,La Liga,2015/2016,Real Sociedad,Barcelona,laliga_2015_16,1,0,0,0,0,93.08,3618,18,1
+3825856,2016-04-09,La Liga,2015/2016,Real Madrid,Eibar,laliga_2015_16,1,0,0,0,0,91.97,3411,24,4
+3825833,2016-04-16,La Liga,2015/2016,Getafe,Real Madrid,laliga_2015_16,1,0,0,0,0,92.12,3322,35,6
+266557,2016-04-17,La Liga,2015/2016,Barcelona,Valencia,laliga_2015_16,1,0,0,0,0,92.0,3630,29,2
+266310,2016-04-20,La Liga,2015/2016,RC Deportivo La Coruña,Barcelona,laliga_2015_16,1,0,0,0,0,90.07,3922,34,8
+3825893,2016-04-20,La Liga,2015/2016,Real Madrid,Villarreal,laliga_2015_16,1,0,0,0,0,93.5,4103,25,3
+265944,2016-04-23,La Liga,2015/2016,Barcelona,Sporting Gijón,laliga_2015_16,1,0,0,0,0,91.98,3610,27,6
+3825886,2016-04-23,La Liga,2015/2016,Rayo Vallecano,Real Madrid,laliga_2015_16,1,0,0,0,0,94.02,3534,27,5
+266986,2016-04-30,La Liga,2015/2016,Real Betis,Barcelona,laliga_2015_16,1,0,0,0,0,93.03,3779,14,2
+3825864,2016-04-30,La Liga,2015/2016,Real Sociedad,Real Madrid,laliga_2015_16,1,0,0,0,0,92.42,3499,29,1
+265958,2016-05-08,La Liga,2015/2016,Barcelona,Espanyol,laliga_2015_16,1,0,0,0,0,92.62,3359,18,5
+3825901,2016-05-08,La Liga,2015/2016,Real Madrid,Valencia,laliga_2015_16,1,0,0,0,0,93.1,4191,32,5
+267506,2016-05-14,La Liga,2015/2016,Granada,Barcelona,laliga_2015_16,1,0,0,0,0,93.2,3287,19,3
+3825846,2016-05-14,La Liga,2015/2016,RC Deportivo La Coruña,Real Madrid,laliga_2015_16,1,0,0,0,0,92.08,4126,26,2
+267076,2016-12-03,La Liga,2016/2017,Barcelona,Real Madrid,clasico,0,1,0,0,0,93.15,3979,26,2
+267569,2017-04-23,La Liga,2016/2017,Real Madrid,Barcelona,clasico,0,1,0,0,0,92.85,3667,38,5
+9736,2017-12-23,La Liga,2017/2018,Real Madrid,Barcelona,clasico,0,1,0,0,0,93.18,4101,31,3
+9924,2018-05-06,La Liga,2017/2018,Barcelona,Real Madrid,clasico,0,1,0,0,0,94.78,3831,28,4
+7576,2018-06-15,FIFA World Cup,2018,Portugal,Spain,world_cup,0,0,1,0,0,94.92,4153,22,6
+7531,2018-06-16,FIFA World Cup,2018,Argentina,Iceland,world_cup,0,0,1,0,0,95.02,3599,37,2
+7542,2018-06-20,FIFA World Cup,2018,Portugal,Morocco,world_cup,0,0,1,0,0,95.1,3243,29,1
+7545,2018-06-21,FIFA World Cup,2018,Argentina,Croatia,world_cup,0,0,1,0,0,94.1,3463,24,3
+7557,2018-06-25,FIFA World Cup,2018,Iran,Portugal,world_cup,0,0,1,0,0,97.27,3188,24,2
+7564,2018-06-26,FIFA World Cup,2018,Nigeria,Argentina,world_cup,0,0,1,0,0,94.5,3503,17,3
+7579,2018-06-30,FIFA World Cup,2018,Uruguay,Portugal,world_cup,0,0,1,0,0,95.95,3196,28,3
+7580,2018-06-30,FIFA World Cup,2018,France,Argentina,world_cup,0,0,1,0,0,95.05,3549,21,7
+3857300,2022-11-22,FIFA World Cup,2022,Argentina,Saudi Arabia,world_cup,0,0,1,0,0,103.83,3329,18,3
+3857298,2022-11-24,FIFA World Cup,2022,Portugal,Ghana,world_cup,0,0,1,0,0,100.12,3738,20,5
+3857289,2022-11-26,FIFA World Cup,2022,Argentina,Mexico,world_cup,0,0,1,0,0,96.48,3375,9,2
+3857270,2022-11-28,FIFA World Cup,2022,Portugal,Uruguay,world_cup,0,0,1,0,0,100.13,3441,26,2
+3857264,2022-11-30,FIFA World Cup,2022,Poland,Argentina,world_cup,0,0,1,0,0,96.02,4052,28,2
+3857262,2022-12-02,FIFA World Cup,2022,South Korea,Portugal,world_cup,0,0,1,0,0,96.98,3378,25,3
+3869151,2022-12-03,FIFA World Cup,2022,Argentina,Australia,world_cup,0,0,1,0,0,97.37,4150,19,2
+3869254,2022-12-06,FIFA World Cup,2022,Portugal,Switzerland,world_cup,0,0,1,0,0,94.13,3422,25,7
+3869321,2022-12-09,FIFA World Cup,2022,Netherlands,Argentina,world_cup,0,0,1,1,1,121.05,4681,21,4
+3869486,2022-12-10,FIFA World Cup,2022,Morocco,Portugal,world_cup,0,0,1,0,0,98.03,3381,21,1
+3869519,2022-12-13,FIFA World Cup,2022,Argentina,Croatia,world_cup,0,0,1,0,0,95.03,3806,21,3
+3869685,2022-12-18,FIFA World Cup,2022,Argentina,France,world_cup,0,0,1,1,1,124.12,4386,30,6

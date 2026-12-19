@@ -1,0 +1,32 @@
+{
+  "best_model": "logistic",
+  "best_model_label": "Logistic Regression",
+  "criterion": "lowest 5-fold match-grouped CV log loss",
+  "train_cutoff": "2019-01-01",
+  "train_shots": 2695,
+  "test_shots": 263,
+  "train_matches": 98,
+  "test_matches": 12,
+  "features": [
+    "distance",
+    "angle_deg",
+    "abs_y",
+    "has_freeze_frame",
+    "ff_opponents_in_cone",
+    "ff_teammates_in_cone",
+    "ff_opponents_close",
+    "ff_nearest_opponent",
+    "ff_gk_distance_to_goal",
+    "ff_gk_x",
+    "under_pressure",
+    "first_time",
+    "deflected",
+    "one_on_one",
+    "aerial_won",
+    "open_goal",
+    "follows_dribble",
+    "shot_type",
+    "body_part",
+    "technique"
+  ]
+}
