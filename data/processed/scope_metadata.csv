@@ -1,7 +1,10 @@
-scope,scope_label,matches,shots,goals,date_min,date_max
-laliga_2015_16,La Liga 2015/16,74,2069,271,2015-08-23,2016-05-14
-clasico,El Clasico 2009/10-2017/18,18,484,62,2009-11-29,2018-05-06
-world_cup,World Cup 2018 + 2022,20,465,67,2018-06-15,2022-12-18
-world_cup_2018,World Cup 2018,8,202,27,2018-06-15,2018-06-30
-world_cup_2022,World Cup 2022,12,263,40,2022-11-22,2022-12-18
-all_selected,All selected matches,110,2958,393,2009-11-29,2022-12-18
+scope,scope_label,scope_label_zh,scope_type,competitions,season_keys,matches,shots,goals,date_min,date_max
+laliga_2015_16,La Liga 2015/16 (complete season),2015/16 西甲（完整赛季）,season,La Liga,laliga_2015_16,380,9168,1014,2015-08-21,2016-05-15
+premier_league_2015_16,Premier League 2015/16 (complete season),2015/16 英超（完整赛季）,season,Premier League,premier_league_2015_16,380,9908,988,2015-08-08,2016-05-17
+serie_a_2015_16,Serie A 2015/16 (complete season),2015/16 意甲（完整赛季）,season,Serie A,serie_a_2015_16,380,9998,951,2015-08-22,2016-05-15
+complete_season,Complete 2015/16 league seasons,2015/16 三大联赛合计,aggregate,La Liga; Premier League; Serie A,laliga_2015_16; premier_league_2015_16; serie_a_2015_16,1140,29074,2953,2015-08-08,2016-05-17
+world_cup_2018,2018 World Cup (complete tournament),2018 世界杯（完整赛事）,season,FIFA World Cup,world_cup_2018,64,1667,157,2018-06-14,2018-07-15
+world_cup_2022,2022 World Cup (complete tournament),2022 世界杯（完整赛事）,season,FIFA World Cup,world_cup_2022,64,1453,169,2022-11-20,2022-12-18
+world_cup,World Cups 2018 + 2022,2018+2022 世界杯合计,aggregate,FIFA World Cup,world_cup_2018; world_cup_2022,128,3120,326,2018-06-14,2022-12-18
+clasico,El Clásico 2009/10–2017/18,2009/10–2017/18 国家德比,aggregate,La Liga,laliga_2009_2010; laliga_2010_2011; laliga_2011_2012; laliga_2012_2013; laliga_2013_2014; laliga_2014_2015; laliga_2015_16; laliga_2016_2017; laliga_2017_2018,18,484,62,2009-11-29,2018-05-06
+overall,Overall dataset (all matches),全部数据总体,aggregate,FIFA World Cup; La Liga; Premier League; Serie A,laliga_2009_2010; laliga_2010_2011; laliga_2011_2012; laliga_2012_2013; laliga_2013_2014; laliga_2014_2015; laliga_2015_16; laliga_2016_2017; laliga_2017_2018; premier_league_2015_16; serie_a_2015_16; world_cup_2018; world_cup_2022,1284,32618,3334,2009-11-29,2022-12-18

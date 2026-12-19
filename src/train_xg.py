@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Compare xG models on the selected StatsBomb matches.
+"""Compare xG models on the complete-season / World Cup dataset.
 
 Evaluation design
 -----------------
-* 5-fold GroupKFold grouped by match_id: all shots from a match stay together.
-* Temporal holdout: train on matches before 2019-01-01, test on the 2022 World Cup.
-* StatsBomb's own xG is included as an external/reference baseline; it was not
-  trained by this script and is not a like-for-like model on our sample.
+* Training pool: 2015/16 complete La Liga, Premier League and Serie A seasons,
+  plus the complete 2018 World Cup (matches before 2019-01-01).
+* Model selection: 5-fold GroupKFold inside the training pool, grouped by
+  match_id so every shot from a match stays in one fold.
+* Temporal holdout: train on the training pool, test on the complete 2022 World
+  Cup. The 2022 World Cup never enters model selection or training.
+* Player-level predictions use out-of-fold predictions for the training seasons
+  and holdout predictions for the 2022 World Cup. No match contributes a
+  prediction from a model that saw that match during fitting.
 
-All predictions for player analysis use match-grouped out-of-fold predictions.
+StatsBomb's own xG is included as an external/reference baseline; it was not
+trained by this script and is not a like-for-like model on our sample.
 """
 from __future__ import annotations
 
@@ -65,6 +71,18 @@ MODEL_LABELS = {
     "dummy": "Base rate (prior)",
 }
 
+SCOPE_DEFINITIONS = [
+    ("laliga_2015_16", "La Liga 2015/16", "scope_laliga_2015_16"),
+    ("premier_league_2015_16", "Premier League 2015/16", "scope_premier_league_2015_16"),
+    ("serie_a_2015_16", "Serie A 2015/16", "scope_serie_a_2015_16"),
+    ("complete_season", "Complete 2015/16 league seasons", "scope_complete_season"),
+    ("world_cup_2018", "2018 World Cup", "scope_world_cup_2018"),
+    ("world_cup_2022", "2022 World Cup", "scope_world_cup_2022"),
+    ("world_cup", "World Cups 2018 + 2022", "scope_world_cup"),
+    ("clasico", "El Clásico 2009/10–2017/18", "scope_clasico"),
+    ("overall", "Overall dataset", "scope_overall"),
+]
+
 
 def make_preprocessor():
     numeric = Pipeline(
@@ -86,7 +104,6 @@ def make_preprocessor():
 
 def make_model(name: str):
     if name == "logistic":
-        # C=3.0 was the best logistic setting in a small match-grouped CV grid.
         estimator = LogisticRegression(C=3.0, max_iter=3000, random_state=RANDOM_STATE)
     elif name == "rf":
         estimator = RandomForestClassifier(
@@ -115,13 +132,12 @@ def make_model(name: str):
 def metrics(y_true, probability):
     y = np.asarray(y_true, dtype=int)
     p = np.clip(np.asarray(probability, dtype=float), 1e-6, 1 - 1e-6)
-    result = {
+    return {
         "log_loss": float(log_loss(y, p)),
         "brier": float(brier_score_loss(y, p)),
         "auc": float(roc_auc_score(y, p)) if len(np.unique(y)) == 2 else float("nan"),
         "ece": float(ece(y, p)),
     }
-    return result
 
 
 def ece(y_true, probability, n_bins=10):
@@ -178,6 +194,17 @@ def bootstrap_confidence_interval(y_true, probability, metric_fn, n_boot=2000):
     return float(np.percentile(values, 2.5)), float(np.percentile(values, 97.5))
 
 
+def prediction_source_for(mask, train_mask):
+    """Describe whether scope predictions are OOF, holdout, or a mix."""
+    scope_train = mask & train_mask
+    scope_test = mask & ~train_mask
+    if scope_train.any() and scope_test.any():
+        return "mixed_train_pool_oof_and_2022_holdout"
+    if scope_test.any():
+        return "2022_world_cup_holdout"
+    return "train_pool_oof"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--shots", type=Path, default=Path("data/processed/shots.csv"))
@@ -194,7 +221,6 @@ def main():
     shots["match_date"] = pd.to_datetime(shots["match_date"])
     X = shots[FEATURES]
     y = shots["is_goal"].astype(int).to_numpy()
-    groups = shots["match_id"].to_numpy()
 
     train_mask = (shots["match_date"] < TRAIN_CUTOFF).to_numpy()
     test_mask = ~train_mask
@@ -203,34 +229,51 @@ def main():
         f"train matches: {shots.loc[train_mask, 'match_id'].nunique()}; "
         f"test matches: {shots.loc[test_mask, 'match_id'].nunique()}"
     )
+    print(
+        "test competitions:",
+        shots.loc[test_mask, "competition"].value_counts().to_dict(),
+    )
 
     model_names = ["logistic", "rf", "hgb", "dummy"]
-    oof_predictions = {name: np.zeros(len(shots), dtype=float) for name in model_names}
+    train_positions = np.flatnonzero(train_mask)
+    test_positions = np.flatnonzero(test_mask)
+    X_train = X.loc[train_mask].reset_index(drop=True)
+    y_train = y[train_mask]
+    groups_train = shots.loc[train_mask, "match_id"].to_numpy()
+
+    oof_train = {name: np.zeros(len(X_train), dtype=float) for name in model_names}
     cv = GroupKFold(n_splits=5)
-    for fold, (train_index, test_index) in enumerate(
-        cv.split(X, y, groups), start=1
+    for fold, (fit_index, val_index) in enumerate(
+        cv.split(X_train, y_train, groups_train), start=1
     ):
         print(f"CV fold {fold}/5")
         for name in model_names:
             pipeline = make_model(name)
-            pipeline.fit(X.iloc[train_index], y[train_index])
-            oof_predictions[name][test_index] = pipeline.predict_proba(
-                X.iloc[test_index]
+            pipeline.fit(X_train.iloc[fit_index], y_train[fit_index])
+            oof_train[name][val_index] = pipeline.predict_proba(
+                X_train.iloc[val_index]
             )[:, 1]
 
     # Temporal holdout: train on everything before 2019, test on 2022 World Cup.
     holdout_predictions = {}
     for name in model_names:
         pipeline = make_model(name)
-        pipeline.fit(X.loc[train_mask], y[train_mask])
-        holdout_predictions[name] = pipeline.predict_proba(X.loc[test_mask])[:, 1]
+        pipeline.fit(X_train, y_train)
+        holdout_predictions[name] = pipeline.predict_proba(X.iloc[test_positions])[:, 1]
 
     statsbomb_test = shots.loc[test_mask, "statsbomb_xg"].to_numpy()
     holdout_predictions["statsbomb"] = statsbomb_test
 
+    # Full-length prediction vectors used by player and scope analyses:
+    # OOF for the training pool, holdout for the 2022 World Cup.
+    all_predictions = {name: np.zeros(len(shots), dtype=float) for name in model_names}
+    for name in model_names:
+        all_predictions[name][train_positions] = oof_train[name]
+        all_predictions[name][test_positions] = holdout_predictions[name]
+
     rows = []
     for name in model_names:
-        cv_scores = metrics(y, oof_predictions[name])
+        cv_scores = metrics(y_train, oof_train[name])
         holdout_scores = metrics(y[test_mask], holdout_predictions[name])
         rows.append(
             {
@@ -266,18 +309,22 @@ def main():
     print("\nModel comparison:")
     print(metrics_df.to_string(index=False, float_format=lambda x: f"{x:.4f}"))
 
-    # Choose the model used for player-level xG by cross-validated log loss.
+    # Choose the model used for player-level xG by CV log loss inside the
+    # training pool only. The 2022 holdout is never used for model selection.
     selectable = ["logistic", "rf", "hgb"]
     best_name = min(
         selectable,
-        key=lambda name: metrics(y, oof_predictions[name])["log_loss"],
+        key=lambda name: metrics(y_train, oof_train[name])["log_loss"],
     )
     best_label = MODEL_LABELS[best_name]
     selection = {
         "best_model": best_name,
         "best_model_label": best_label,
-        "criterion": "lowest 5-fold match-grouped CV log loss",
+        "criterion": "lowest 5-fold match-grouped CV log loss on the training pool",
+        "cv_folds": 5,
+        "cv_group": "match_id",
         "train_cutoff": str(TRAIN_CUTOFF.date()),
+        "holdout": "complete 2022 FIFA World Cup",
         "train_shots": int(train_mask.sum()),
         "test_shots": int(test_mask.sum()),
         "train_matches": int(shots.loc[train_mask, "match_id"].nunique()),
@@ -289,22 +336,76 @@ def main():
     )
     print(f"\nBest CV model: {best_label} ({best_name})")
 
-    # Save all OOF predictions for player-level analysis.
+    # Save predictions for player-level analysis. `xg_best` is OOF for training
+    # seasons and holdout for the 2022 World Cup; `xg_source` makes that explicit.
     out = shots.copy()
     out["split"] = np.where(train_mask, "train", "test")
+    out["xg_source"] = np.where(train_mask, "train_pool_oof", "2022_world_cup_holdout")
     for name in model_names:
-        out[f"xg_{name}"] = oof_predictions[name]
-    out["xg_best"] = oof_predictions[best_name]
+        out[f"xg_{name}"] = all_predictions[name]
+    out["xg_best"] = all_predictions[best_name]
     out["xg_best_model"] = best_name
     out.to_csv(args.processed_dir / "shots_with_xg.csv", index=False)
 
-    # Holdout prediction file is useful for auditing the external test.
-    test_frame = shots.loc[test_mask, ["match_id", "match_date", "player_name"]].copy()
+    # Holdout prediction file for auditing the external test.
+    test_frame = shots.loc[
+        test_mask,
+        ["match_id", "match_date", "competition", "season", "season_key", "player_name", "team_name"],
+    ].copy()
     test_frame["is_goal"] = y[test_mask]
     test_frame["statsbomb_xg"] = statsbomb_test
     for name in model_names:
         test_frame[f"xg_{name}"] = holdout_predictions[name]
     test_frame.to_csv(args.out_dir / "test_predictions.csv", index=False)
+
+    # Validation metrics by season / competition scope, explicitly showing
+    # whether predictions are training-pool OOF or 2022 holdout predictions.
+    scope_rows = []
+    for scope_key, scope_label, scope_column in SCOPE_DEFINITIONS:
+        if scope_column not in shots.columns:
+            print(f"Skipping missing scope column: {scope_column}")
+            continue
+        mask = shots[scope_column].astype(bool).to_numpy()
+        if not mask.any():
+            continue
+        probability = all_predictions[best_name][mask]
+        source = prediction_source_for(mask, train_mask)
+        model_scores = metrics(y[mask], probability)
+        sb = np.asarray(shots.loc[mask, "statsbomb_xg"], dtype=float)
+        valid = np.isfinite(sb)
+        sb_scores = metrics(y[mask][valid], sb[valid]) if valid.any() else {
+            "log_loss": np.nan,
+            "brier": np.nan,
+            "auc": np.nan,
+            "ece": np.nan,
+        }
+        by_season = shots.loc[mask].groupby("season_key", dropna=False)["is_goal"].count()
+        by_comp = shots.loc[mask].groupby("competition", dropna=False)["match_id"].nunique()
+        scope_rows.append(
+            {
+                "scope_key": scope_key,
+                "scope_label": scope_label,
+                "prediction_source": source,
+                "shots": int(mask.sum()),
+                "matches": int(shots.loc[mask, "match_id"].nunique()),
+                "goals": int(y[mask].sum()),
+                "best_model": best_name,
+                "model_log_loss": model_scores["log_loss"],
+                "model_brier": model_scores["brier"],
+                "model_auc": model_scores["auc"],
+                "model_ece": model_scores["ece"],
+                "statsbomb_log_loss": sb_scores["log_loss"],
+                "statsbomb_brier": sb_scores["brier"],
+                "statsbomb_auc": sb_scores["auc"],
+                "statsbomb_ece": sb_scores["ece"],
+                "season_counts": ";".join(f"{k}={v}" for k, v in by_season.items()),
+                "competition_counts": ";".join(f"{k}={v}" for k, v in by_comp.items()),
+            }
+        )
+    scope_df = pd.DataFrame(scope_rows)
+    scope_df.to_csv(args.out_dir / "model_metrics_by_scope.csv", index=False)
+    print("\nModel metrics by season/scope:")
+    print(scope_df.to_string(index=False, float_format=lambda x: f"{x:.4f}"))
 
     # Bootstrap intervals for test log loss / Brier.
     bootstrap_rows = []
@@ -350,7 +451,7 @@ def main():
     ax.plot([0, 1], [0, 1], linestyle="--", color="grey", linewidth=1, label="Perfect")
     ax.set_xlabel("Mean predicted probability")
     ax.set_ylabel("Observed goal rate")
-    ax.set_title("Calibration on the 2022 World Cup holdout")
+    ax.set_title("Calibration on the complete 2022 World Cup holdout")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.grid(alpha=0.25)
@@ -386,17 +487,49 @@ def main():
                 va="bottom",
                 fontsize=8,
             )
-    fig.suptitle("xG model comparison on the 2022 World Cup holdout")
+    fig.suptitle("xG model comparison on the complete 2022 World Cup holdout")
     fig.tight_layout()
     fig.savefig(args.figures_dir / "model_comparison.png", dpi=160)
     plt.close(fig)
 
+    # Seasonal log-loss comparison: selected model vs provider xG.
+    season_df = scope_df[scope_df["scope_key"].isin(
+        ["laliga_2015_16", "premier_league_2015_16", "serie_a_2015_16", "world_cup_2018", "world_cup_2022"]
+    )].copy()
+    if not season_df.empty:
+        x_positions = np.arange(len(season_df))
+        width = 0.36
+        fig, ax = plt.subplots(figsize=(9, 4.5))
+        ax.bar(
+            x_positions - width / 2,
+            season_df["model_log_loss"],
+            width,
+            label=f"{best_label} (OOF/holdout)",
+            color="#4477AA",
+        )
+        ax.bar(
+            x_positions + width / 2,
+            season_df["statsbomb_log_loss"],
+            width,
+            label="StatsBomb xG",
+            color="#AA3377",
+        )
+        ax.set_xticks(x_positions)
+        ax.set_xticklabels(season_df["scope_label"], rotation=25, ha="right", fontsize=8)
+        ax.set_ylabel("Log loss (lower is better)")
+        ax.set_title("xG log loss by season / competition")
+        ax.grid(axis="y", alpha=0.25)
+        ax.legend(fontsize=8)
+        fig.tight_layout()
+        fig.savefig(args.figures_dir / "season_xg_comparison.png", dpi=160)
+        plt.close(fig)
+
     # Permutation importance of the selected model on the holdout.
     best_pipeline = make_model(best_name)
-    best_pipeline.fit(X.loc[train_mask], y[train_mask])
+    best_pipeline.fit(X_train, y_train)
     importance = permutation_importance(
         best_pipeline,
-        X.loc[test_mask],
+        X.iloc[test_positions],
         y[test_mask],
         scoring="neg_log_loss",
         n_repeats=10,
@@ -416,7 +549,7 @@ def main():
     fig, ax = plt.subplots(figsize=(7, 5.5))
     ax.barh(top["feature"], top["importance_mean"], xerr=top["importance_std"], color="#AA3377")
     ax.set_xlabel("Permutation importance (decrease in log loss)")
-    ax.set_title(f"Permutation importance: {best_label} (holdout)")
+    ax.set_title(f"Permutation importance: {best_label} (2022 World Cup holdout)")
     ax.grid(axis="x", alpha=0.25)
     fig.tight_layout()
     fig.savefig(args.figures_dir / "feature_importance.png", dpi=160)

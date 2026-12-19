@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """Build shot-level and player-match tables from StatsBomb Open Data.
 
-The selected matches cover:
-  * every La Liga 2015/16 match played by Barcelona or Real Madrid (74 matches),
-  * every El Clasico in La Liga from 2009/10 through 2017/18 outside that season,
-  * every 2018 and 2022 World Cup match played by Argentina or Portugal.
+The dataset covers:
+  * the complete 2015/16 La Liga season (380 matches),
+  * the complete 2015/16 Premier League season (380 matches),
+  * the complete 2015/16 Serie A season (380 matches),
+  * the complete 2018 World Cup (64 matches),
+  * the complete 2022 World Cup (64 matches).
 
-This is deliberately a *selected-match* dataset, not a full-career dataset.
+The three league seasons are complete (every match, not a club sample); the
+World Cups are complete tournaments, and 18 historical La Liga Clásicos are
+included as a supplementary scope. `player_match_stats.csv` also contains
+position metadata and a broad set of advanced passing, carrying, defensive,
+pressing and goalkeeping counts.
+
 Coordinates use the StatsBomb 120x80 convention; each team attacks toward x=120.
 """
 from __future__ import annotations
@@ -24,6 +31,18 @@ BOX_Y_MIN, BOX_Y_MAX = 18.0, 62.0
 GOAL_X, GOAL_Y = 120.0, 40.0
 LEFT_POST = (120.0, 36.0)
 RIGHT_POST = (120.0, 44.0)
+
+SCOPE_KEYS = [
+    "laliga_2015_16",
+    "premier_league_2015_16",
+    "serie_a_2015_16",
+    "complete_season",
+    "world_cup",
+    "world_cup_2018",
+    "world_cup_2022",
+    "clasico",
+    "overall",
+]
 
 
 def parse_time(value):
@@ -142,6 +161,44 @@ def get_player_minutes(player, match_end):
     return round(min(total, match_end), 2)
 
 
+def position_group(position_name):
+    """Collapse StatsBomb's granular positions into GK / DF / MF / FW."""
+    name = (position_name or "").strip()
+    if not name:
+        return "Unknown"
+    if name == "Goalkeeper":
+        return "GK"
+    if "Back" in name or "Defender" in name:
+        return "DF"
+    if "Midfield" in name:
+        return "MF"
+    if "Wing" in name or "Forward" in name or "Striker" in name:
+        return "FW"
+    return "Other"
+
+
+def primary_position(player, match_end):
+    """Return the position a player occupied for the most minutes in a match."""
+    totals = {}
+    for position in player.get("positions") or []:
+        start = parse_time(position.get("from"))
+        if start is None:
+            continue
+        end_raw = position.get("to")
+        end = match_end if end_raw is None else parse_time(end_raw)
+        if end is None:
+            continue
+        duration = max(0.0, min(end, match_end) - max(0.0, min(start, match_end)))
+        if duration <= 0:
+            continue
+        name = (position.get("position") or "Unknown").strip()
+        totals[name] = totals.get(name, 0.0) + duration
+    if not totals:
+        return "Unknown", "Unknown"
+    name = max(totals, key=totals.get)
+    return name, position_group(name)
+
+
 def is_complete_pass(pass_data):
     """StatsBomb records no outcome when a pass is completed."""
     outcome = pass_data.get("outcome")
@@ -165,10 +222,10 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
             (lineups_dir / f"{match_id}.json").read_text(encoding="utf-8")
         )
         scopes = list(match.get("scopes") or [])
+        if "overall" not in scopes:
+            scopes.append("overall")
         scope_flags = {
-            "scope_laliga_2015_16": int("laliga_2015_16" in scopes),
-            "scope_clasico": int("clasico" in scopes),
-            "scope_world_cup": int("world_cup" in scopes),
+            f"scope_{key}": int(key in scopes) for key in SCOPE_KEYS
         }
 
         # Exclude penalty-shootout periods (period 5) from match duration and stats.
@@ -186,6 +243,8 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
                 "match_date": match.get("date"),
                 "competition": match.get("competition"),
                 "season": match.get("season"),
+                "season_key": match.get("season_key"),
+                "season_type": match.get("season_type"),
                 "home_team": match.get("home"),
                 "away_team": match.get("away"),
                 "scopes": "|".join(scopes),
@@ -222,12 +281,15 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
                 )
                 if minutes <= 0:
                     continue
+                position, group = primary_position(player, match_end)
                 lineup_meta[(match_id, pid)] = {
                     "player_name": player.get("player_name"),
                     "team_id": team_id,
                     "team_name": team_name,
                     "minutes": minutes,
                     "started": int(started),
+                    "position": position,
+                    "position_group": group,
                 }
 
         # Create zero-filled rows for every player who was on the pitch, even if
@@ -241,6 +303,8 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
                 "team_name": meta["team_name"],
                 "minutes": meta["minutes"],
                 "started": meta["started"],
+                "position": meta["position"],
+                "position_group": meta["position_group"],
                 **scope_flags,
                 **{name: 0.0 for name in PLAYER_COUNTERS},
             }
@@ -279,6 +343,8 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
                     "match_date": match.get("date"),
                     "competition": match.get("competition"),
                     "season": match.get("season"),
+                    "season_key": match.get("season_key"),
+                    "season_type": match.get("season_type"),
                     "home_team": match.get("home"),
                     "away_team": match.get("away"),
                     "scopes": "|".join(scopes),
@@ -359,9 +425,26 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
             if event_type == "Pass":
                 pass_data = event.get("pass") or {}
                 stats["passes"] += 1
+                under_pressure = int(bool(event.get("under_pressure")))
+                if under_pressure:
+                    stats["passes_under_pressure"] += 1
+                if pass_data.get("cross"):
+                    stats["crosses"] += 1
+                if pass_data.get("switch"):
+                    stats["switches"] += 1
+                if pass_data.get("through_ball") or (
+                    (pass_data.get("technique") or {}).get("name") == "Through Ball"
+                ):
+                    stats["through_balls"] += 1
+                if pass_data.get("shot_assist"):
+                    stats["shot_assists"] += 1
+                if pass_data.get("cut_back"):
+                    stats["cut_backs"] += 1
                 completed = is_complete_pass(pass_data)
                 if completed:
                     stats["passes_completed"] += 1
+                    if under_pressure:
+                        stats["passes_completed_under_pressure"] += 1
                     end_loc = pass_data.get("end_location")
                     if end_loc and len(end_loc) > 1:
                         end_x, end_y = float(end_loc[0]), float(end_loc[1])
@@ -376,11 +459,15 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
             elif event_type == "Carry":
                 carry_data = event.get("carry") or {}
                 stats["carries"] += 1
+                if event.get("under_pressure"):
+                    stats["carries_under_pressure"] += 1
                 end_loc = carry_data.get("end_location")
                 if x is not None and end_loc and len(end_loc) > 1:
                     end_x, end_y = float(end_loc[0]), float(end_loc[1])
                     if end_x - x >= 10.0:
                         stats["progressive_carries"] += 1
+                    if end_x >= 80.0:
+                        stats["carries_final_third"] += 1
                     if in_box(end_x, end_y):
                         stats["carries_into_box"] += 1
             elif event_type == "Dribble":
@@ -390,14 +477,71 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
                     stats["dribbles_completed"] += 1
             elif event_type == "Pressure":
                 stats["pressures"] += 1
+            elif event_type == "Ball Receipt*":
+                stats["ball_receipts"] += 1
             elif event_type == "Ball Recovery":
                 stats["ball_recoveries"] += 1
-            elif event_type == "Dispossessed" or event_type == "Miscontrol":
+            elif event_type == "Dispossessed":
+                stats["dispossessed"] += 1
                 stats["turnovers"] += 1
+            elif event_type == "Miscontrol":
+                stats["miscontrols"] += 1
+                stats["turnovers"] += 1
+            elif event_type == "Duel":
+                duel = event.get("duel") or {}
+                duel_type = (duel.get("type") or {}).get("name")
+                outcome = (duel.get("outcome") or {}).get("name")
+                if duel_type == "Tackle":
+                    stats["tackles"] += 1
+                    if outcome in {"Won", "Success In Play", "Success Out"}:
+                        stats["tackles_won"] += 1
+                elif duel_type == "Aerial Lost":
+                    stats["aerials_lost"] += 1
+            elif event_type == "Interception":
+                stats["interceptions"] += 1
+                outcome = (event.get("interception", {}).get("outcome") or {}).get("name")
+                if outcome in {"Won", "Success In Play", "Success Out"}:
+                    stats["interceptions_won"] += 1
+            elif event_type == "Block":
+                stats["blocks"] += 1
+            elif event_type == "Clearance":
+                stats["clearances"] += 1
+                clearance = event.get("clearance") or {}
+                if clearance.get("head") or clearance.get("aerial_won"):
+                    stats["headed_clearances"] += 1
+            elif event_type == "Dribbled Past":
+                stats["dribbled_past"] += 1
             elif event_type == "Foul Won":
                 stats["fouls_won"] += 1
             elif event_type == "Foul Committed":
                 stats["fouls_committed"] += 1
+            elif event_type == "Bad Behaviour":
+                card = (event.get("bad_behaviour") or {}).get("card") or {}
+                card_name = card.get("name")
+                if card_name == "Yellow Card":
+                    stats["yellow_cards"] += 1
+                elif card_name == "Red Card":
+                    stats["red_cards"] += 1
+            elif event_type == "Goal Keeper":
+                goalkeeper = event.get("goalkeeper") or {}
+                gk_type = (goalkeeper.get("type") or {}).get("name")
+                if gk_type == "Shot Saved":
+                    stats["gk_saves"] += 1
+                elif gk_type == "Goal Conceded":
+                    stats["gk_goals_conceded"] += 1
+                elif gk_type == "Collected":
+                    stats["gk_claims"] += 1
+                elif gk_type == "Punch":
+                    stats["gk_punches"] += 1
+                elif gk_type == "Keeper Sweeper":
+                    stats["gk_sweeper_actions"] += 1
+                elif gk_type == "Smother":
+                    stats["gk_smothers"] += 1
+                elif gk_type == "Shot Faced":
+                    stats["gk_shots_faced"] += 1
+
+            if event.get("counterpress"):
+                stats["counterpresses"] += 1
 
             if in_box(x, y):
                 stats["box_actions"] += 1
@@ -415,6 +559,8 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
                     "match_date": match.get("date"),
                     "competition": match.get("competition"),
                     "season": match.get("season"),
+                    "season_key": match.get("season_key"),
+                    "season_type": match.get("season_type"),
                     "home_team": match.get("home"),
                     "away_team": match.get("away"),
                     "scopes": "|".join(scopes),
@@ -454,12 +600,21 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
 PLAYER_COUNTERS = [
     "passes",
     "passes_completed",
+    "passes_under_pressure",
+    "passes_completed_under_pressure",
     "progressive_passes",
     "final_third_passes",
     "passes_into_box",
+    "crosses",
+    "switches",
+    "through_balls",
+    "shot_assists",
+    "cut_backs",
     "assists",
     "carries",
+    "carries_under_pressure",
     "progressive_carries",
+    "carries_final_third",
     "carries_into_box",
     "dribbles_attempted",
     "dribbles_completed",
@@ -475,10 +630,32 @@ PLAYER_COUNTERS = [
     "xa",
     "box_actions",
     "turnovers",
+    "dispossessed",
+    "miscontrols",
     "pressures",
+    "counterpresses",
     "ball_recoveries",
+    "ball_receipts",
     "fouls_won",
     "fouls_committed",
+    "tackles",
+    "tackles_won",
+    "aerials_lost",
+    "interceptions",
+    "interceptions_won",
+    "blocks",
+    "clearances",
+    "headed_clearances",
+    "dribbled_past",
+    "yellow_cards",
+    "red_cards",
+    "gk_saves",
+    "gk_goals_conceded",
+    "gk_claims",
+    "gk_punches",
+    "gk_sweeper_actions",
+    "gk_smothers",
+    "gk_shots_faced",
 ]
 
 

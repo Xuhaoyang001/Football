@@ -14,9 +14,15 @@ import gzip
 import json
 import time
 import urllib.request
+import urllib.error
 from pathlib import Path
 
 MIRRORS = [
+    "https://gcore.jsdelivr.net",
+    "https://fastly.jsdelivr.net",
+    "https://cdn.jsdelivr.net",
+]
+LINEUP_MIRRORS = [
     "https://fastly.jsdelivr.net",
     "https://gcore.jsdelivr.net",
     "https://cdn.jsdelivr.net",
@@ -67,6 +73,10 @@ def fetch_one(
                 return kind, match_id, f"ok ({len(raw):,} bytes)"
             except Exception as error:  # noqa: BLE001 - retry mirror/network failures
                 last_error = f"{mirror.split('//')[1]}: {error!r}"
+                # A 403/404 from one CDN should move to the next mirror
+                # immediately; sleeping here makes a throttled mirror very slow.
+                if isinstance(error, urllib.error.HTTPError) and error.code in (403, 404):
+                    continue
                 time.sleep(2)
         time.sleep(min(8, 2 * (attempt + 1)))
     return kind, match_id, f"FAIL {last_error}"
@@ -78,16 +88,23 @@ def main():
         "--selected", type=Path, default=Path("data/selected_matches.json")
     )
     parser.add_argument("--out", type=Path, default=Path("data/raw"))
-    parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--workers", type=int, default=10)
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--retries", type=int, default=3)
+    parser.add_argument(
+        "--kind",
+        choices=["events", "lineups", "both"],
+        default="both",
+        help="Download only one file kind (useful for parallel/resume runs).",
+    )
     args = parser.parse_args()
 
     selected = json.loads(args.selected.read_text(encoding="utf-8"))
+    kinds = ("events", "lineups") if args.kind == "both" else (args.kind,)
     tasks = [
         (kind, str(match["match_id"]))
         for match in selected
-        for kind in ("events", "lineups")
+        for kind in kinds
     ]
     print(f"Selected matches: {len(selected)}; files to check: {len(tasks)}")
     failures = []
@@ -98,7 +115,7 @@ def main():
                 kind,
                 match_id,
                 args.out,
-                MIRRORS,
+                LINEUP_MIRRORS if kind == "lineups" else MIRRORS,
                 args.timeout,
                 args.retries,
             ): (kind, match_id)

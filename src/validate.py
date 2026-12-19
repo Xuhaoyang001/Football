@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A fast integrity check for the processed StatsBomb dataset and outputs."""
+"""Integrity checks for the processed StatsBomb dataset and outputs."""
 from __future__ import annotations
 
 import argparse
@@ -8,6 +8,19 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+
+SCOPE_KEYS = [
+    "laliga_2015_16",
+    "premier_league_2015_16",
+    "serie_a_2015_16",
+    "complete_season",
+    "world_cup_2018",
+    "world_cup_2022",
+    "world_cup",
+    "clasico",
+    "overall",
+]
 
 
 def require(condition, message):
@@ -19,85 +32,143 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--processed-dir", type=Path, default=Path("data/processed"))
     parser.add_argument("--results-dir", type=Path, default=Path("results"))
+    parser.add_argument(
+        "--selected", type=Path, default=Path("data/selected_matches.json")
+    )
     args = parser.parse_args()
 
-    matches = pd.read_csv(args.processed_dir / "matches.csv")
-    shots = pd.read_csv(args.processed_dir / "shots.csv")
-    players = pd.read_csv(args.processed_dir / "player_match_stats.csv")
-    shots_xg = pd.read_csv(args.processed_dir / "shots_with_xg.csv")
-    comparison = pd.read_csv(args.processed_dir / "player_comparison.csv")
-
-    require(matches["match_id"].nunique() == 110, "expected 110 unique matches")
-    require(len(matches) == 110, "matches table should have one row per match")
-    require(matches["scope_laliga_2015_16"].sum() == 74, "La Liga 2015/16 scope count")
-    require(matches["scope_clasico"].sum() == 18, "El Clasico scope count")
-    require(matches["scope_world_cup"].sum() == 20, "World Cup scope count")
-    require(
-        (matches[["scope_laliga_2015_16", "scope_clasico"]].sum(axis=1) > 1).sum()
-        == 2,
-        "expected exactly two 2015/16 Clasicos in both La Liga and Clasico scopes",
+    matches = pd.read_csv(args.processed_dir / "matches.csv", low_memory=False)
+    shots = pd.read_csv(args.processed_dir / "shots.csv", low_memory=False)
+    players = pd.read_csv(
+        args.processed_dir / "player_match_stats.csv", low_memory=False
     )
+    shots_xg = pd.read_csv(
+        args.processed_dir / "shots_with_xg.csv", low_memory=False
+    )
+    comparison = pd.read_csv(
+        args.processed_dir / "player_comparison.csv", low_memory=False
+    )
+    scope_stats = pd.read_csv(
+        args.processed_dir / "player_scope_stats.csv", low_memory=False
+    )
+    metadata = pd.read_csv(args.processed_dir / "scope_metadata.csv", low_memory=False)
 
-    require(len(shots) == 2958, "expected 2,958 shots after excluding shootouts")
-    require(int(shots["is_goal"].sum()) == 393, "expected 393 goals")
-    require(int(matches["n_shots"].sum()) == len(shots), "match shot total mismatch")
-    require(int(matches["n_goals"].sum()) == int(shots["is_goal"].sum()), "goal total mismatch")
+    selection = json.loads(args.selected.read_text(encoding="utf-8"))
+    require(len(selection) == len(matches), "selected vs matches row count")
+    require(matches["match_id"].nunique() == len(matches), "duplicate match_id")
+    require(matches["match_id"].is_unique, "matches table has duplicate rows")
+
+    selected_scopes = [
+        set(m.get("scopes", [])) | {"overall"} for m in selection
+    ]
+    for scope in SCOPE_KEYS:
+        expected = sum(scope in scopes for scopes in selected_scopes)
+        require(
+            int(matches[f"scope_{scope}"].sum()) == expected,
+            f"{scope} scope count should be {expected}",
+        )
+
+    require(set(metadata["scope"]) == set(SCOPE_KEYS), "missing scope metadata")
+    require(len(shots) == int(matches["n_shots"].sum()), "match shot total mismatch")
+    require(
+        int(matches["n_goals"].sum()) == int(shots["is_goal"].sum()),
+        "goal total mismatch",
+    )
     require((shots["period"] <= 4).all(), "period-5 penalty shootout events leaked in")
     require((shots["match_id"].isin(matches["match_id"])).all(), "unknown match in shots")
     require(len(shots_xg) == len(shots), "xG predictions row count mismatch")
-    require(
-        shots_xg["xg_best"].between(0, 1).all(), "xg_best outside [0, 1]"
-    )
-    require(
-        np.isfinite(shots_xg["xg_best"]).all(), "xg_best contains non-finite values"
-    )
+    require(shots_xg["xg_best"].between(0, 1).all(), "xg_best outside [0, 1]")
+    require(np.isfinite(shots_xg["xg_best"]).all(), "xg_best contains non-finite values")
 
-    require(len(players) == 3083, "expected 3,083 player-match rows")
     require((players["minutes"] > 0).all(), "player-match row with <= 0 minutes")
+    require(set(players["position_group"]) <= {"GK", "DF", "MF", "FW"}, "bad position_group")
     require(int(players["shots"].sum()) == len(shots), "player shot total mismatch")
-    require(int(players["goals"].sum()) == int(shots["is_goal"].sum()), "player goal total mismatch")
+    require(
+        int(players["goals"].sum()) == int(shots["is_goal"].sum()),
+        "player goal total mismatch",
+    )
     require((players["passes_completed"] <= players["passes"]).all(), "completed passes exceed passes")
+    require(
+        (players["passes_completed_under_pressure"] <= players["passes_under_pressure"]).all(),
+        "completed passes under pressure exceed passes under pressure",
+    )
     require(
         (players["dribbles_completed"] <= players["dribbles_attempted"]).all(),
         "completed dribbles exceed attempts",
     )
+    require((players["tackles_won"] <= players["tackles"]).all(), "tackles won exceed tackles")
+    require(
+        (players["interceptions_won"] <= players["interceptions"]).all(),
+        "interceptions won exceed interceptions",
+    )
+    count_cols = [
+        c for c in players.columns if c.endswith((
+            "_under_pressure", "_completed_under_pressure", "_won", "_lost", "_pct"
+        )) or c in {
+            "passes", "passes_completed", "crosses", "switches", "through_balls",
+            "shot_assists", "cut_backs", "dribbles_attempted", "dribbles_completed",
+            "tackles", "interceptions", "blocks", "clearances", "headed_clearances",
+            "dribbled_past", "yellow_cards", "red_cards", "gk_saves",
+            "gk_goals_conceded", "gk_claims", "gk_punches", "gk_sweeper_actions",
+            "gk_smothers", "gk_shots_faced", "counterpresses", "ball_receipts",
+            "dispossessed", "miscontrols", "pressures", "progressive_passes",
+            "final_third_passes", "passes_into_box", "progressive_carries",
+        }
+    ]
+    require((players[count_cols] >= 0).all().all(), "negative count metric")
 
-    for player_id, expected in {
-        5503: {"rows": 60, "goals": 46, "assists": 25, "minutes": 5414.20},
-        5207: {"rows": 61, "goals": 48, "assists": 11, "minutes": 5325.34},
-    }.items():
+    for player_id, name in {5503: "Lionel Messi", 5207: "Cristiano Ronaldo"}.items():
         group = players[players["player_id"] == player_id]
-        require(len(group) == expected["rows"], f"row count for player {player_id}")
-        require(int(group["goals"].sum()) == expected["goals"], f"goals for player {player_id}")
-        require(int(group["assists"].sum()) == expected["assists"], f"assists for player {player_id}")
+        require(len(group) > 0, f"no player-match rows for {name}")
         require(
-            abs(float(group["minutes"].sum()) - expected["minutes"]) < 0.05,
-            f"minutes for player {player_id}",
+            name in set(comparison["player"]),
+            f"{name} missing from player_comparison",
+        )
+    for scope in ["laliga_2015_16", "complete_season", "world_cup_2018", "world_cup_2022", "world_cup", "clasico", "overall"]:
+        subset = comparison[comparison["scope"] == scope]
+        require(set(subset["player"]) == {"Lionel Messi", "Cristiano Ronaldo"},
+                f"missing comparison rows in {scope}")
+    require(len(scope_stats) > 0, "empty player_scope_stats")
+    for name, expected_apps, expected_goals in [
+        ("Lionel Messi", 33, 26),
+        ("Cristiano Ronaldo", 36, 35),
+    ]:
+        row = scope_stats[
+            (scope_stats["scope"] == "laliga_2015_16")
+            & (scope_stats["player"] == name)
+        ]
+        require(len(row) == 1, f"missing complete-season row for {name}")
+        require(
+            int(row.iloc[0]["appearances"]) == expected_apps,
+            f"unexpected appearances for {name}",
+        )
+        require(
+            int(row.iloc[0]["goals"]) == expected_goals,
+            f"unexpected goals for {name}",
         )
 
-    laliga = comparison[comparison["scope"] == "laliga_2015_16"].set_index("player")
-    require(
-        set(laliga.index) == {"Lionel Messi", "Cristiano Ronaldo"},
-        "missing player comparison rows",
-    )
-    require(laliga.loc["Lionel Messi", "appearances"] == 33, "Messi La Liga appearances")
-    require(laliga.loc["Cristiano Ronaldo", "appearances"] == 36, "Ronaldo La Liga appearances")
-
-    selection = json.loads((args.results_dir / "model_selection.json").read_text(encoding="utf-8"))
-    require(selection["best_model"] in {"logistic", "rf", "hgb"}, "bad selected model")
+    selection_metrics = json.loads((args.results_dir / "model_selection.json").read_text(encoding="utf-8"))
+    require(selection_metrics["best_model"] in {"logistic", "rf", "hgb"}, "bad selected model")
+    require(selection_metrics["test_matches"] == 64, "2022 World Cup holdout matches")
+    require(selection_metrics["test_shots"] > 0, "2022 World Cup holdout shots")
+    require(selection_metrics["train_matches"] == 1220, "training-pool matches")
     metrics = pd.read_csv(args.results_dir / "model_metrics.csv")
     require(len(metrics) == 5, "model metrics should have 5 rows")
     require(
         np.isfinite(metrics.loc[metrics["model"] != "StatsBomb xG (provider)", "cv_log_loss"]).all(),
         "missing CV log loss",
     )
+    by_scope = pd.read_csv(args.results_dir / "model_metrics_by_scope.csv")
+    require(set(by_scope["scope_key"]) == set(SCOPE_KEYS), "missing model metrics by scope")
 
-    print("OK: 110 matches, 2,958 shots, 393 goals, 3,083 player-match rows")
     print(
-        "OK: Messi 60 matches / 46 goals / 25 assists; "
-        "Ronaldo 61 / 48 / 11 in the selected sample"
+        f"OK: {len(matches)} matches, {len(shots)} shots, "
+        f"{int(shots['is_goal'].sum())} goals, {len(players)} player-match rows"
     )
-    print(f"OK: selected player xG model = {selection['best_model_label']}")
+    print(
+        f"OK: scopes={matches[[f'scope_{s}' for s in SCOPE_KEYS]].sum().astype(int).to_dict()}"
+    )
+    print(f"OK: selected player xG model = {selection_metrics['best_model_label']}")
 
 
 if __name__ == "__main__":
