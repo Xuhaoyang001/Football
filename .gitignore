@@ -6,3 +6,9 @@ __pycache__/
 
 # Raw StatsBomb JSON is downloaded, not committed. Processed tables are committed.
 data/raw/
+data/audit/
+data/download_log.txt
+data/download_log_retry.txt
+data/build_log.txt
+data/analyze_log.txt
+data/train_xg_log.txt

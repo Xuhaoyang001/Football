@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """Build shot-level and player-match tables from StatsBomb Open Data.
 
-The dataset covers:
-  * the complete 2015/16 La Liga season (380 matches),
-  * the complete 2015/16 Premier League season (380 matches),
-  * the complete 2015/16 Serie A season (380 matches),
-  * the complete 2018 World Cup (64 matches),
-  * the complete 2022 World Cup (64 matches).
+The dataset contains only complete men's senior seasons/tournaments:
+  * complete domestic leagues: 2015/16 La Liga, Premier League and Serie A,
+    plus the 2021/22 Indian Super League;
+  * complete FIFA World Cups: 2018 and 2022;
+  * complete other national-team tournaments: UEFA Euro 2020 and 2024,
+    Copa America 2024 and the 2023 Africa Cup of Nations.
 
-The three league seasons are complete (every match, not a club sample); the
-World Cups are complete tournaments, and 18 historical La Liga Clásicos are
-included as a supplementary scope. `player_match_stats.csv` also contains
-position metadata and a broad set of advanced passing, carrying, defensive,
-pressing and goalkeeping counts.
+Every included competition season is verified against its full scheduled match
+count by `build_selection.py`. Incomplete seasons (including UEFA Champions
+League, for which Open Data only contains finals) are deliberately excluded.
+Scopes provide both individual season keys and category aggregate keys (`league`,
+`world_cup`, `national_team_other`, plus the empty audited `champions_league`),
+so categories are never mixed accidentally.
+
+`player_match_stats.csv` contains position metadata and a broad set of advanced
+passing, carrying, defensive, pressing and goalkeeping counts.
 
 Coordinates use the StatsBomb 120x80 convention; each team attacks toward x=120.
 """
@@ -36,11 +40,17 @@ SCOPE_KEYS = [
     "laliga_2015_16",
     "premier_league_2015_16",
     "serie_a_2015_16",
-    "complete_season",
-    "world_cup",
+    "indian_super_league_2021_22",
     "world_cup_2018",
     "world_cup_2022",
-    "clasico",
+    "euro_2020",
+    "euro_2024",
+    "copa_america_2024",
+    "afcon_2023",
+    "league",
+    "champions_league",
+    "world_cup",
+    "national_team_other",
     "overall",
 ]
 
@@ -245,6 +255,7 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
                 "season": match.get("season"),
                 "season_key": match.get("season_key"),
                 "season_type": match.get("season_type"),
+                "category": match.get("category"),
                 "home_team": match.get("home"),
                 "away_team": match.get("away"),
                 "scopes": "|".join(scopes),
@@ -345,6 +356,7 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
                     "season": match.get("season"),
                     "season_key": match.get("season_key"),
                     "season_type": match.get("season_type"),
+                    "category": match.get("category"),
                     "home_team": match.get("home"),
                     "away_team": match.get("away"),
                     "scopes": "|".join(scopes),
@@ -561,6 +573,7 @@ def build(selected_path: Path, events_dir: Path, lineups_dir: Path, out_dir: Pat
                     "season": match.get("season"),
                     "season_key": match.get("season_key"),
                     "season_type": match.get("season_type"),
+                    "category": match.get("category"),
                     "home_team": match.get("home"),
                     "away_team": match.get("away"),
                     "scopes": "|".join(scopes),

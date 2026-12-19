@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Compare xG models on the complete-season / World Cup dataset.
+"""Compare xG models on the complete-season and complete-tournament dataset.
 
 Evaluation design
 -----------------
-* Training pool: 2015/16 complete La Liga, Premier League and Serie A seasons,
-  plus the complete 2018 World Cup (matches before 2019-01-01).
+* Training pool: every complete match in the dataset except the 2022 World Cup
+  (2015/16 La Liga, Premier League and Serie A; 2021/22 Indian Super League;
+  2018 World Cup; Euro 2020 and 2024; Copa America 2024; AFCON 2023).
 * Model selection: 5-fold GroupKFold inside the training pool, grouped by
   match_id so every shot from a match stays in one fold.
-* Temporal holdout: train on the training pool, test on the complete 2022 World
-  Cup. The 2022 World Cup never enters model selection or training.
-* Player-level predictions use out-of-fold predictions for the training seasons
-  and holdout predictions for the 2022 World Cup. No match contributes a
+* Holdout: the complete 2022 World Cup (64 matches) is excluded from training
+  and model selection.  It is a fully unseen tournament, not a random split.
+* Player-level predictions use out-of-fold predictions for training-pool
+  matches and holdout predictions for the 2022 World Cup. No match contributes a
   prediction from a model that saw that match during fitting.
 
 StatsBomb's own xG is included as an external/reference baseline; it was not
@@ -49,7 +50,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 RANDOM_STATE = 42
-TRAIN_CUTOFF = pd.Timestamp("2019-01-01")
+HOLDOUT_SCOPE = "world_cup_2022"
 
 NUMERIC_FEATURES = [
     "distance",
@@ -92,11 +93,17 @@ SCOPE_LABEL_ZH = {
     "laliga_2015_16": "2015/16 西甲",
     "premier_league_2015_16": "2015/16 英超",
     "serie_a_2015_16": "2015/16 意甲",
-    "complete_season": "2015/16 三大联赛合计",
+    "indian_super_league_2021_22": "2021/22 印度超级联赛",
     "world_cup_2018": "2018 世界杯",
     "world_cup_2022": "2022 世界杯",
-    "world_cup": "2018+2022 世界杯合计",
-    "clasico": "2009/10–2017/18 国家德比",
+    "euro_2020": "2020 欧洲杯",
+    "euro_2024": "2024 欧洲杯",
+    "copa_america_2024": "2024 美洲杯",
+    "afcon_2023": "2023 非洲杯",
+    "league": "联赛（完整赛季）",
+    "champions_league": "欧冠（无完整赛季）",
+    "world_cup": "世界杯（完整赛事）",
+    "national_team_other": "国家队其他比赛",
     "overall": "全部数据总体",
 }
 
@@ -124,14 +131,20 @@ FEATURE_LABEL_ZH = {
 }
 
 SCOPE_DEFINITIONS = [
-    ("laliga_2015_16", "La Liga 2015/16", "scope_laliga_2015_16"),
-    ("premier_league_2015_16", "Premier League 2015/16", "scope_premier_league_2015_16"),
-    ("serie_a_2015_16", "Serie A 2015/16", "scope_serie_a_2015_16"),
-    ("complete_season", "Complete 2015/16 league seasons", "scope_complete_season"),
-    ("world_cup_2018", "2018 World Cup", "scope_world_cup_2018"),
-    ("world_cup_2022", "2022 World Cup", "scope_world_cup_2022"),
+    ("laliga_2015_16", "La Liga 2015/16 (complete)", "scope_laliga_2015_16"),
+    ("premier_league_2015_16", "Premier League 2015/16 (complete)", "scope_premier_league_2015_16"),
+    ("serie_a_2015_16", "Serie A 2015/16 (complete)", "scope_serie_a_2015_16"),
+    ("indian_super_league_2021_22", "Indian Super League 2021/22 (complete)", "scope_indian_super_league_2021_22"),
+    ("world_cup_2018", "2018 World Cup (complete)", "scope_world_cup_2018"),
+    ("world_cup_2022", "2022 World Cup (complete)", "scope_world_cup_2022"),
+    ("euro_2020", "UEFA Euro 2020 (complete)", "scope_euro_2020"),
+    ("euro_2024", "UEFA Euro 2024 (complete)", "scope_euro_2024"),
+    ("copa_america_2024", "Copa America 2024 (complete)", "scope_copa_america_2024"),
+    ("afcon_2023", "AFCON 2023 (complete)", "scope_afcon_2023"),
+    ("league", "All complete league seasons", "scope_league"),
+    ("champions_league", "Champions League (no complete season)", "scope_champions_league"),
     ("world_cup", "World Cups 2018 + 2022", "scope_world_cup"),
-    ("clasico", "El Clásico 2009/10–2017/18", "scope_clasico"),
+    ("national_team_other", "Other national-team tournaments", "scope_national_team_other"),
     ("overall", "Overall dataset", "scope_overall"),
 ]
 
@@ -274,7 +287,7 @@ def main():
     X = shots[FEATURES]
     y = shots["is_goal"].astype(int).to_numpy()
 
-    train_mask = (shots["match_date"] < TRAIN_CUTOFF).to_numpy()
+    train_mask = (shots[f"scope_{HOLDOUT_SCOPE}"].fillna(0).astype(int) == 0).to_numpy()
     test_mask = ~train_mask
     print(f"shots: {len(shots)}; train: {train_mask.sum()}; test: {test_mask.sum()}")
     print(
@@ -306,7 +319,7 @@ def main():
                 X_train.iloc[val_index]
             )[:, 1]
 
-    # Temporal holdout: train on everything before 2019, test on 2022 World Cup.
+    # Holdout: fit on every non-2022-World-Cup match, test on 2022 World Cup.
     holdout_predictions = {}
     for name in model_names:
         pipeline = make_model(name)
@@ -375,7 +388,7 @@ def main():
         "criterion": "lowest 5-fold match-grouped CV log loss on the training pool",
         "cv_folds": 5,
         "cv_group": "match_id",
-        "train_cutoff": str(TRAIN_CUTOFF.date()),
+        "holdout_scope": HOLDOUT_SCOPE,
         "holdout": "complete 2022 FIFA World Cup",
         "train_shots": int(train_mask.sum()),
         "test_shots": int(test_mask.sum()),
@@ -437,6 +450,7 @@ def main():
             {
                 "scope_key": scope_key,
                 "scope_label": scope_label,
+                "scope_label_zh": SCOPE_LABEL_ZH.get(scope_key, scope_label),
                 "prediction_source": source,
                 "shots": int(mask.sum()),
                 "matches": int(shots.loc[mask, "match_id"].nunique()),
@@ -546,14 +560,14 @@ def main():
     fig.savefig(args.figures_dir / "model_comparison.png", dpi=160)
     plt.close(fig)
 
-    # Seasonal log-loss comparison: selected model vs provider xG.
-    season_df = scope_df[scope_df["scope_key"].isin(
-        ["laliga_2015_16", "premier_league_2015_16", "serie_a_2015_16", "world_cup_2018", "world_cup_2022"]
-    )].copy()
+    # Seasonal/category log-loss comparison: selected model vs provider xG.
+    # Include every complete season and every category, but not the deduplicated
+    # overall scope (which would double-count the other bars).
+    season_df = scope_df[scope_df["scope_key"] != "overall"].copy()
     if not season_df.empty:
         x_positions = np.arange(len(season_df))
         width = 0.36
-        fig, ax = plt.subplots(figsize=(9, 4.5))
+        fig, ax = plt.subplots(figsize=(13, 5.2))
         ax.bar(
             x_positions - width / 2,
             season_df["model_log_loss"],
@@ -578,7 +592,7 @@ def main():
             fontsize=8,
         )
         ax.set_ylabel("对数损失（log loss，越低越好）")
-        ax.set_title("各赛季 / 赛事 xG 对数损失")
+        ax.set_title("各完整赛季 / 赛事与类别 xG 对数损失")
         ax.grid(axis="y", alpha=0.25)
         ax.legend(fontsize=8)
         fig.tight_layout()

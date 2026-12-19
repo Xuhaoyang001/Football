@@ -1,0 +1,81 @@
+competition_id,season_id,competition,season,country,gender,youth,international,category,matches,expected,complete,included,reason
+9,27,1. Bundesliga,2015/2016,Germany,male,False,False,league,34,,False,False,Open Data 仅 34 场，未达到完整赛季，排除
+9,281,1. Bundesliga,2023/2024,Germany,male,False,False,league,34,,False,False,Open Data 仅 34 场，未达到完整赛季，排除
+1267,107,African Cup of Nations,2023,Africa,male,False,True,national_team_other,52,52,True,True,完整赛季/赛事，纳入统计
+16,276,Champions League,1970/1971,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,71,Champions League,1971/1972,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,277,Champions League,1972/1973,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,76,Champions League,1999/2000,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,44,Champions League,2003/2004,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,37,Champions League,2004/2005,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,39,Champions League,2006/2007,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,41,Champions League,2008/2009,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,21,Champions League,2009/2010,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,22,Champions League,2010/2011,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,23,Champions League,2011/2012,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,24,Champions League,2012/2013,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,25,Champions League,2013/2014,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,26,Champions League,2014/2015,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,27,Champions League,2015/2016,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,2,Champions League,2016/2017,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,1,Champions League,2017/2018,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+16,4,Champions League,2018/2019,Europe,male,False,False,champions_league,1,,False,False,Open Data 仅 1 场（每季决赛），无完整赛季，排除
+223,282,Copa America,2024,South America,male,False,True,national_team_other,32,32,True,True,完整赛季/赛事，纳入统计
+87,279,Copa del Rey,1977/1978,Spain,male,False,False,other_club_cup,1,,False,False,Open Data 仅 1 场，非完整杯赛，排除
+87,268,Copa del Rey,1982/1983,Spain,male,False,False,other_club_cup,1,,False,False,Open Data 仅 1 场，非完整杯赛，排除
+87,84,Copa del Rey,1983/1984,Spain,male,False,False,other_club_cup,1,,False,False,Open Data 仅 1 场，非完整杯赛，排除
+37,4,FA Women's Super League,2018/2019,England,female,False,False,women,107,,False,False,本分析口径限定为男足成年赛事，排除
+37,42,FA Women's Super League,2019/2020,England,female,False,False,women,87,,False,False,本分析口径限定为男足成年赛事，排除
+37,90,FA Women's Super League,2020/2021,England,female,False,False,women,131,,False,False,本分析口径限定为男足成年赛事，排除
+37,281,FA Women's Super League,2023/2024,England,female,False,False,women,132,,False,False,本分析口径限定为男足成年赛事，排除
+1470,274,FIFA U20 World Cup,1979,International,male,True,True,youth,1,,False,False,本分析口径限定为男足成年赛事，排除
+43,269,FIFA World Cup,1958,International,male,False,True,world_cup,2,,False,False,Open Data 仅 2 场，未达到完整赛季，排除
+43,270,FIFA World Cup,1962,International,male,False,True,world_cup,1,,False,False,Open Data 仅 1 场，未达到完整赛季，排除
+43,272,FIFA World Cup,1970,International,male,False,True,world_cup,6,,False,False,Open Data 仅 6 场，未达到完整赛季，排除
+43,51,FIFA World Cup,1974,International,male,False,True,world_cup,6,,False,False,Open Data 仅 6 场，未达到完整赛季，排除
+43,54,FIFA World Cup,1986,International,male,False,True,world_cup,3,,False,False,Open Data 仅 3 场，未达到完整赛季，排除
+43,55,FIFA World Cup,1990,International,male,False,True,world_cup,1,,False,False,Open Data 仅 1 场，未达到完整赛季，排除
+43,3,FIFA World Cup,2018,International,male,False,True,world_cup,64,64,True,True,完整赛季/赛事，纳入统计
+43,106,FIFA World Cup,2022,International,male,False,True,world_cup,64,64,True,True,完整赛季/赛事，纳入统计
+135,281,Frauen Bundesliga,2023/2024,Germany,female,False,False,women,132,,False,False,本分析口径限定为男足成年赛事，排除
+1238,108,Indian Super league,2021/2022,India,male,False,False,league,115,115,True,True,完整赛季/赛事，纳入统计
+11,278,La Liga,1973/1974,Spain,male,False,False,league,1,,False,False,Open Data 仅 1 场，未达到完整赛季，排除
+11,37,La Liga,2004/2005,Spain,male,False,False,league,7,,False,False,Open Data 仅 7 场，未达到完整赛季，排除
+11,38,La Liga,2005/2006,Spain,male,False,False,league,17,,False,False,Open Data 仅 17 场，未达到完整赛季，排除
+11,39,La Liga,2006/2007,Spain,male,False,False,league,26,,False,False,Open Data 仅 26 场，未达到完整赛季，排除
+11,40,La Liga,2007/2008,Spain,male,False,False,league,27,,False,False,Open Data 仅 27 场，未达到完整赛季，排除
+11,41,La Liga,2008/2009,Spain,male,False,False,league,31,,False,False,Open Data 仅 31 场，未达到完整赛季，排除
+11,21,La Liga,2009/2010,Spain,male,False,False,league,35,,False,False,Open Data 仅 35 场，未达到完整赛季，排除
+11,22,La Liga,2010/2011,Spain,male,False,False,league,33,,False,False,Open Data 仅 33 场，未达到完整赛季，排除
+11,23,La Liga,2011/2012,Spain,male,False,False,league,37,,False,False,Open Data 仅 37 场，未达到完整赛季，排除
+11,24,La Liga,2012/2013,Spain,male,False,False,league,32,,False,False,Open Data 仅 32 场，未达到完整赛季，排除
+11,25,La Liga,2013/2014,Spain,male,False,False,league,31,,False,False,Open Data 仅 31 场，未达到完整赛季，排除
+11,26,La Liga,2014/2015,Spain,male,False,False,league,38,,False,False,Open Data 仅 38 场，未达到完整赛季，排除
+11,27,La Liga,2015/2016,Spain,male,False,False,league,380,380,True,True,完整赛季/赛事，纳入统计
+11,2,La Liga,2016/2017,Spain,male,False,False,league,34,,False,False,Open Data 仅 34 场，未达到完整赛季，排除
+11,1,La Liga,2017/2018,Spain,male,False,False,league,36,,False,False,Open Data 仅 36 场，未达到完整赛季，排除
+11,4,La Liga,2018/2019,Spain,male,False,False,league,34,,False,False,Open Data 仅 34 场，未达到完整赛季，排除
+11,42,La Liga,2019/2020,Spain,male,False,False,league,33,,False,False,Open Data 仅 33 场，未达到完整赛季，排除
+11,90,La Liga,2020/2021,Spain,male,False,False,league,35,,False,False,Open Data 仅 35 场，未达到完整赛季，排除
+182,281,Liga F,2023/2024,Spain,female,False,False,women,240,,False,False,本分析口径限定为男足成年赛事，排除
+81,275,Liga Profesional,1981,Argentina,male,False,False,league,1,,False,False,Open Data 仅 1 场，未达到完整赛季，排除
+81,48,Liga Profesional,1997/1998,Argentina,male,False,False,league,1,,False,False,Open Data 仅 1 场，未达到完整赛季，排除
+7,27,Ligue 1,2015/2016,France,male,False,False,league,377,,False,False,Open Data 仅 377 场，未达到完整赛季，排除
+7,108,Ligue 1,2021/2022,France,male,False,False,league,26,,False,False,Open Data 仅 26 场，未达到完整赛季，排除
+7,235,Ligue 1,2022/2023,France,male,False,False,league,32,,False,False,Open Data 仅 32 场，未达到完整赛季，排除
+44,107,Major League Soccer,2023,United States of America,male,False,False,league,6,,False,False,Open Data 仅 6 场，未达到完整赛季，排除
+49,3,NWSL,2018,United States of America,female,False,False,women,36,,False,False,本分析口径限定为男足成年赛事，排除
+49,107,NWSL,2023,United States of America,female,False,False,women,137,,False,False,本分析口径限定为男足成年赛事，排除
+116,68,North American League,1977,North and Central America,male,False,False,league,1,,False,False,Open Data 仅 1 场，未达到完整赛季，排除
+2,44,Premier League,2003/2004,England,male,False,False,league,38,,False,False,Open Data 仅 38 场，未达到完整赛季，排除
+2,27,Premier League,2015/2016,England,male,False,False,league,380,380,True,True,完整赛季/赛事，纳入统计
+12,86,Serie A,1986/1987,Italy,male,False,False,league,1,,False,False,Open Data 仅 1 场，未达到完整赛季，排除
+12,27,Serie A,2015/2016,Italy,male,False,False,league,380,380,True,True,完整赛季/赛事，纳入统计
+131,281,Serie A Women,2023/2024,Italy,female,False,False,women,130,,False,False,本分析口径限定为男足成年赛事，排除
+55,43,UEFA Euro,2020,Europe,male,False,True,national_team_other,51,51,True,True,完整赛季/赛事，纳入统计
+55,282,UEFA Euro,2024,Europe,male,False,True,national_team_other,51,51,True,True,完整赛季/赛事，纳入统计
+35,75,UEFA Europa League,1988/1989,Europe,male,False,False,other_club_cup,3,,False,False,Open Data 仅 3 场，非完整杯赛，排除
+53,106,UEFA Women's Euro,2022,Europe,female,False,True,women,31,,False,False,本分析口径限定为男足成年赛事，排除
+53,315,UEFA Women's Euro,2025,Europe,female,False,True,women,31,,False,False,本分析口径限定为男足成年赛事，排除
+72,30,Women's World Cup,2019,International,female,False,True,women,52,,False,False,本分析口径限定为男足成年赛事，排除
+72,107,Women's World Cup,2023,International,female,False,True,women,64,,False,False,本分析口径限定为男足成年赛事，排除

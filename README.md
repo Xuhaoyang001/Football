@@ -1,100 +1,139 @@
-# Football · 梅西 vs C罗 高阶数据分析
+# 足球高阶数据项目：完整赛季、分类统计与中文结果
 
-基于 **StatsBomb Open Data** 的 1,284 场比赛，构建射门级特征表、球员-比赛高阶数据表和多口径聚合表，比较 3 个自建 xG 模型与 StatsBomb xG，并分析梅西（Lionel Messi）与 C罗（Cristiano Ronaldo）的终结、创造、推进和防守参与表现。
+这个项目用 **StatsBomb Open Data** 的逐事件数据，统计**所有拥有完整赛季/完整赛事**的男子成年比赛；把**联赛、欧冠、世界杯、国家队其他比赛**严格分开，同时保留**完整赛季/赛事**明细和**总体**口径，并生成中文图表与中文报告。
 
-> 数据范围是 **3 个完整 2015/16 联赛赛季 + 2 届完整世界杯 + 18 场国家德比**，不是两人的完整职业生涯。所有结论都应放在对应统计口径内理解。
+当前纳入 **10 个完整赛季/赛事、1,569 场比赛、39,783 次射门、4,042 个进球、44,665 行球员出场统计（3,868 名球员、92 列指标）**。
 
-## 核心发现
+> 重要边界：这是 **StatsBomb 开放数据中可获得的完整赛事**，不是现实世界中所有赛季。欧冠在 Open Data 中没有完整赛季（每个赛季只有 1 场决赛），因此欧冠保留分类但统计为 0，不用单场决赛冒充完整赛季。
 
-- **2015/16 西甲（完整 380 场）**：C罗 35 球、29 个非点球进球、228 次射门；梅西 26 球、23 个非点球进球、158 次射门。按每 90 分钟，C罗的非点球进球略高（0.80 vs 0.74）。
-- **梅西的创造和推进优势明显**：15 次助攻 vs 10 次；StatsBomb xA 11.53 vs 5.69；xA/90 0.37 vs 0.16；推进传球/90 12.12 vs 2.61；成功过人/90 5.74 vs 1.48；传入禁区/90 6.16 vs 1.51。
-- **C罗更集中在射门和禁区终结**：射门/90 6.26 vs 5.07；禁区内动作/90 23.89 vs 18.86；非点球 xG/90 0.68 vs 0.51。
-- **位置内百分位**：在 2015/16 西甲的 84 名前锋（≥900 分钟）中，梅西的 xA/90、传入禁区/90、成功过人/90、推进传球/90 都处于第 99–100 百分位；C罗的射门/90 为第 100 百分位，非点球 xG/90 为第 99 百分位。
-- **xG 模型**：5 折按比赛分组的交叉验证中逻辑回归最好（log loss 0.2450）；在完整的 2022 世界杯时间外测试（64 场、1,453 次射门）中，逻辑回归为 0.2638，StatsBomb xG 为 0.2715，随机森林为 0.2702，直方梯度提升为 0.2654。与 StatsBomb 的差异置信区间重叠。
-- **跨样本**：国家德比和世界杯样本中梅西的 xA/90 仍高于 C罗；非点球进球/90 则随样本变化。
+## 数据口径
 
-详细信息、表格和限制说明见 **[完整分析报告](docs/analysis.md)**。
+### 分类口径
 
-![梅西 vs C罗：2015/16 西甲完整赛季百分位画像](figures/player_percentile_profile.png)
+| 分类 | scope | 场次 | 射门 | 进球 | 状态 |
+|---|---|---:|---:|---:|---|
+| 联赛（完整赛季合计） | `league` | 1,255 | 32,161 | 3,294 | 4 个完整联赛赛季 |
+| 欧冠 | `champions_league` | 0 | 0 | 0 | Open Data 无完整赛季，不统计 |
+| 世界杯（完整赛事合计） | `world_cup` | 128 | 3,120 | 326 | 2018 + 2022 |
+| 国家队其他比赛 | `national_team_other` | 186 | 4,502 | 422 | 2020/2024 欧洲杯、2024 美洲杯、2023 非洲杯 |
+| 总体 | `overall` | 1,569 | 39,783 | 4,042 | 以上比赛按 `match_id` 去重 |
 
-![梅西 vs C罗：2015/16 西甲每 90 分钟指标](figures/player_per90_laliga.png)
+### 完整赛季/完整赛事明细
 
-## 项目内容
+纳入条件：Open Data 中该 `competition / season` 的男子成年比赛场次**等于该赛事官方完整场次**；只有 1 场或部分场次的赛事不进入统计。
 
-| 部分 | 内容 |
+| 赛季/赛事 | scope | 场次 | 射门 | 进球 |
+|---|---|---:|---:|---:|
+| 2015/16 西甲 | `laliga_2015_16` | 380 | 9,168 | 1,014 |
+| 2015/16 英超 | `premier_league_2015_16` | 380 | 9,908 | 988 |
+| 2015/16 意甲 | `serie_a_2015_16` | 380 | 9,998 | 951 |
+| 2021/22 印度超级联赛 | `indian_super_league_2021_22` | 115 | 3,087 | 341 |
+| 2018 世界杯 | `world_cup_2018` | 64 | 1,667 | 157 |
+| 2022 世界杯 | `world_cup_2022` | 64 | 1,453 | 169 |
+| 2020 欧洲杯 | `euro_2020` | 51 | 1,251 | 131 |
+| 2024 欧洲杯 | `euro_2024` | 51 | 1,316 | 107 |
+| 2024 美洲杯 | `copa_america_2024` | 32 | 751 | 69 |
+| 2023 非洲杯 | `afcon_2023` | 52 | 1,184 | 115 |
+
+完整覆盖审计见 [`data/coverage_audit.csv`](data/coverage_audit.csv)：80 个候选赛季/赛事中 10 个完整并纳入，70 个排除；欧冠 18 个赛季均为每季 1 场决赛，全部排除。统计规则、文件字段和覆盖边界见 [`data/README.md`](data/README.md)。
+
+## 高阶指标
+
+每名球员的**出场时间**由阵容事件重建，带上场/下场时间的替补按真实在场分钟计算；点球与运动战分开；xG/xA 同时保留 StatsBomb 提供值和本项目模型值。核心字段（详见 [`data/README.md`](data/README.md)）：
+
+- 进攻：进球、运动战进球（NPG）、助攻、射门、射正、点球、xG、npxG、xA、关键传球、射门创造传球。
+- 传球：总传球、成功传球、推进传球、进入进攻三区、传入禁区、传中、转移、压力下传球成功率。
+- 持球：带球次数、推进带球、禁区内触球/动作、被侵犯、丢球、失误停球。
+- 防守/对抗：抢断、拦截、封堵、解围、压迫、反压迫、争顶失败、地面对抗成功率。
+- 效率：转化率、每脚射门 xG/npxG、传球成功率、带球成功率、每 90 分钟各项指标。
+
+xG 模型使用 **5 折按比赛分组的交叉验证**，Logistic Regression 在 log loss 上优于随机森林、HGB 和先验基线；2022 世界杯作为**完整赛事留出**（不参与训练）。注意：训练池包含 2022 年之后的数据，因此这是**赛事留出**，不是严格时间反事实预测。
+
+| 模型 | 验证/测试口径 | log loss | Brier | AUC | ECE |
+|---|---|---:|---:|---:|---:|
+| 先验基线 | 5 折 CV | 0.3275 | 0.0909 | 0.4818 | 0.0073 |
+| 随机森林 | 5 折 CV | 0.2493 | 0.0708 | 0.8288 | 0.0067 |
+| HistGradientBoosting | 5 折 CV | 0.2503 | 0.0709 | 0.8277 | 0.0091 |
+| Logistic Regression（选中） | 5 折 CV | 0.2472 | 0.0702 | 0.8314 | 0.0047 |
+| Logistic Regression（选中） | 2022 世界杯留出 | 0.2635 | 0.0764 | 0.8479 | 0.0164 |
+| StatsBomb xG 外部基线 | 2022 世界杯留出 | 0.2715 | 0.0781 | 0.8299 | 0.0131 |
+
+模型性能接近 StatsBomb 提供值，且测试集指标弱于交叉验证（0.2635 vs 0.2472），说明跨赛事泛化仍有下降，不能把模型 xG 当作客观真值。完整结果见 [`results/model_metrics.csv`](results/model_metrics.csv)、[`results/test_metric_confidence_intervals.csv`](results/test_metric_confidence_intervals.csv) 和 [`results/model_selection.json`](results/model_selection.json)。
+
+## 中文结果与图表
+
+- 完整中文分析报告：[`docs/analysis.md`](docs/analysis.md)
+- 数据集与字段说明：[`data/README.md`](data/README.md)
+- 完整覆盖审计：[`data/coverage_audit.csv`](data/coverage_audit.csv)
+
+| 图表 | 内容 |
 |---|---|
-| 数据 | 1,284 场比赛、32,618 次射门、3,334 个进球、35,842 条球员-比赛行、2,499 名球员 |
-| 完整赛季 | 2015/16 西甲、英超、意甲各 380 场；2018、2022 世界杯各 64 场；另加 18 场历史国家德比 |
-| 高阶字段 | 85 列球员-比赛表：传球/推进、持球、终结/创造、压迫、防守、门将、位置和分钟 |
-| 特征 | 射门距离/角度、身体部位、技术、定格帧防守者与门将位置等 20 个特征 |
-| 模型 | 逻辑回归、随机森林、直方梯度提升、先验基准；StatsBomb xG 作为外部基线 |
-| 分析 | 梅西 / C罗 在 9 个统计口径下的总量、每 90 分钟、派生率、百分位和跨样本对比 |
-| 验证 | `src/validate.py` 检查行数、进球/射门总计、统计口径场次、球员分钟和目标赛季产出 |
+| [`figures/model_comparison.png`](figures/model_comparison.png) | 2022 世界杯测试集模型 log loss / Brier 对比 |
+| [`figures/calibration.png`](figures/calibration.png) | 2022 世界杯预测校准曲线 |
+| [`figures/feature_importance.png`](figures/feature_importance.png) | xG 模型特征重要性 |
+| [`figures/season_xg_comparison.png`](figures/season_xg_comparison.png) | 各完整赛季/赛事与类别 xG 对数损失，自建模型 vs StatsBomb |
+| [`figures/player_laliga_goals_xg.png`](figures/player_laliga_goals_xg.png) | 2015/16 西甲梅西 vs C罗实际产出与预期产出 |
+| [`figures/player_per90_laliga.png`](figures/player_per90_laliga.png) | 2015/16 西甲梅西 vs C罗每 90 分钟指标 |
+| [`figures/player_percentile_profile.png`](figures/player_percentile_profile.png) | 梅西/C罗 2015/16 西甲前锋池百分位画像 |
+| [`figures/player_scope_stability.png`](figures/player_scope_stability.png) | 梅西/C罗在各分类口径下的每 90 分钟表现 |
 
-## 数据统计口径
+## 关键结果
 
-| 口径 | 含义 | 场次 |
-|---|---|---:|
-| `laliga_2015_16` | 2015/16 西甲完整赛季 | 380 |
-| `premier_league_2015_16` | 2015/16 英超完整赛季 | 380 |
-| `serie_a_2015_16` | 2015/16 意甲完整赛季 | 380 |
-| `complete_season` | 2015/16 三大联赛合计 | 1,140 |
-| `world_cup_2018` | 2018 世界杯完整赛事 | 64 |
-| `world_cup_2022` | 2022 世界杯完整赛事 | 64 |
-| `world_cup` | 2018 + 2022 世界杯合计 | 128 |
-| `clasico` | 2009/10–2017/18 西甲国家德比 | 18 |
-| `overall` | 去重后的全部比赛 | 1,284 |
+### 2015/16 西甲：梅西 vs C罗
 
-## 目录结构
+两人都完整覆盖该赛季，以下为**每 90 分钟**，括号内为赛季总计：
 
-```text
-Football/
-├─ data/
-│  ├─ selected_matches.json       # 1,284 场比赛清单与统计口径
-│  ├─ README.md                   # 数据字典与选择逻辑
-│  └─ processed/                  # 处理后的 CSV（不提交原始 JSON）
-├─ docs/
-│  └─ analysis.md                 # 完整中文分析报告
-├─ figures/                       # xG 模型与球员对比图
-├─ results/                       # 模型指标、校准表、特征重要性
-├─ src/
-│  ├─ download_data.py            # 下载 StatsBomb 原始 events/lineups
-│  ├─ build_selection.py          # 重建 1,284 场比赛清单
-│  ├─ build_dataset.py            # 解析 JSON，生成数据表
-│  ├─ train_xg.py                 # 训练/比较 xG 模型
-│  ├─ analyze_players.py          # 梅西/C罗 对比与百分位
-│  └─ validate.py                 # 数据完整性检查
-├─ requirements.txt
-└─ .gitignore
-```
+| 指标 | 梅西 | C罗 |
+|---|---:|---:|
+| 出场/首发 | 33 / 31 | 36 / 36 |
+| 分钟 | 2,806.3 | 3,276.9 |
+| 进球（NPG） | 26（23） | 35（29） |
+| 助攻 | 15 | 10 |
+| 射门 / 射正 | 158 / 75 | 228 / 97 |
+| 非点球 xG/90（自建模型） | 0.52 | 0.67 |
+| NPG − npxG（自建模型） | +6.74 | +4.60 |
+| xA/90（自建模型） | 0.41 | 0.16 |
+| 关键传球/90 | 2.37 | 1.21 |
+| 推进传球/90 | 12.12 | 2.61 |
+| 传入禁区/90 | 6.16 | 1.51 |
+| 进攻三区传球/90 | 26.39 | 10.96 |
+| 带球成功/90 | 5.74 | 1.48 |
+| 禁区内动作/90 | 18.86 | 23.89 |
 
-## 快速复现
+### 分类口径（不混算）
 
-在仓库根目录运行（PowerShell 示例）：
+`scope_metadata.csv` 保留 15 个 scope（含 0 场的欧冠）；有球员记录的是 14 个非空 scope。`player_comparison.csv` 保留每名球员各自有数据的 scope；`player_comparison_common.csv` 只保留**两名球员在同一 scope 都有数据**的行，避免 Euro 2020、Euro 2024、Copa 2024 等单边赛事进入直接对比。联赛、世界杯、国家队其他、总体不会互相混算；`overall` 是跨类别汇总，类别合计不能重复相加。
+
+### 开放数据限制
+
+- 只有事件数据，没有球员追踪/空间控制数据；压迫、推进、禁区内动作是事件代理指标，不是身体负荷或防守站位指标。
+- 欧冠没有完整赛季；欧洲杯、美洲杯、非洲杯等只覆盖 Open Data 中的完整赛事，不能代表全部国家队比赛。
+- 联赛质量、国家队强度、赛事规则不同；分类统计避免混算，但跨类别比较仍需要谨慎解释。
+- 少数历史阵容没有完整分钟区间（23 条出场事件无法形成分钟区间，已跳过并审计）；点球大战不计入常规时间射门/进球。
+- 小组赛样本与淘汰赛样本差异大；小样本 scope 的每 90 分钟值波动大，不能当稳定性结论。
+
+## 复现
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python src/download_data.py
-python src/build_dataset.py
-python src/train_xg.py
-python src/analyze_players.py
-python src/validate.py
+D:\足球\.venv\Scripts\python.exe -X utf8 src\download_data.py --kind events
+D:\足球\.venv\Scripts\python.exe -X utf8 src\download_data.py --kind lineups
+D:\足球\.venv\Scripts\python.exe -X utf8 src\build_selection.py
+D:\足球\.venv\Scripts\python.exe -X utf8 src\build_dataset.py
+D:\足球\.venv\Scripts\python.exe -X utf8 src\train_xg.py
+D:\足球\.venv\Scripts\python.exe -X utf8 src\analyze_players.py
+D:\足球\.venv\Scripts\python.exe -X utf8 src\validate.py
 ```
 
-`src/download_data.py` 会从 jsDelivr 镜像下载 StatsBomb Open Data 的 events/lineups JSON 到 `data/raw/`。仓库只提交处理后的 CSV，因此克隆后需要先下载原始数据再运行 `build_dataset.py`。`validate.py` 最后应输出：
+当前验证输出：
 
 ```text
-OK: 1284 matches, 32618 shots, 3334 goals, 35842 player-match rows
-OK: scopes={'scope_laliga_2015_16': 380, 'scope_premier_league_2015_16': 380, 'scope_serie_a_2015_16': 380, 'scope_complete_season': 1140, 'scope_world_cup_2018': 64, 'scope_world_cup_2022': 64, 'scope_world_cup': 128, 'scope_clasico': 18, 'scope_overall': 1284}
+OK: 1569 matches, 39783 shots, 4042 goals, 44665 player-match rows
+OK: scopes={'scope_laliga_2015_16': 380, ..., 'scope_champions_league': 0, ..., 'scope_overall': 1569}
 OK: selected player xG model = Logistic Regression
 ```
 
-## 数据与署名
+（实际输出会完整打印 15 个 scope 的字典，这里中间部分用省略号表示。）
 
-<p><img src="figures/statsbomb_logo.jpg" alt="StatsBomb" width="96"></p>
+## 数据来源
 
-数据来源为 **StatsBomb Open Data**。StatsBomb 的公开数据条款要求在发布、分享或分发基于该数据的研究、分析或洞察时注明数据来源为 StatsBomb，并使用其 logo；官方 logo 可从 [StatsBomb Media Pack](https://statsbomb.com/media-pack/) 获取。
-
-本仓库不包含 StatsBomb 的专有追踪数据，仅使用公开的事件级数据。模型和指标的复现细节见 [docs/analysis.md](docs/analysis.md) 和 [data/README.md](data/README.md)。
+StatsBomb Open Data：<https://github.com/statsbomb/open-data>。项目只使用公开可下载的赛事事件与阵容文件；不包含 StatsBomb 未开放的私有数据。

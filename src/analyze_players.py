@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Build player tables, Messi/Ronaldo comparisons and figures.
 
-Data coverage is the complete 2015/16 La Liga, Premier League and Serie A
-seasons plus the complete 2018 and 2022 World Cups. Player rows are reported
-both per season and for aggregate scopes (complete league seasons, World Cups,
-and overall), so a full season is never mixed with a partial club sample.
+Data coverage is every complete men's senior season/tournament in StatsBomb
+Open Data: four complete league seasons, two complete World Cups and four
+complete other national-team tournaments. Player rows are reported both per
+season/tournament and for separate category scopes (league, World Cup, other
+national-team matches, overall), so categories are never mixed.
 
 Player xG/xA from our model use match-grouped out-of-fold predictions for the
-training seasons and 2022 holdout predictions for the 2022 World Cup. StatsBomb
-xG is kept as the provider benchmark. All per-90 values use actual on-pitch
-minutes reconstructed from lineup intervals.
+training pool and holdout predictions for the 2022 World Cup. StatsBomb xG is
+kept as the provider benchmark. All per-90 values use actual on-pitch minutes
+reconstructed from lineup intervals.
 """
 from __future__ import annotations
 
@@ -51,11 +52,17 @@ SCOPES = [
     ("laliga_2015_16", "La Liga 2015/16 (complete season)", "2015/16 西甲（完整赛季）", "season"),
     ("premier_league_2015_16", "Premier League 2015/16 (complete season)", "2015/16 英超（完整赛季）", "season"),
     ("serie_a_2015_16", "Serie A 2015/16 (complete season)", "2015/16 意甲（完整赛季）", "season"),
-    ("complete_season", "Complete 2015/16 league seasons", "2015/16 三大联赛合计", "aggregate"),
+    ("indian_super_league_2021_22", "Indian Super League 2021/22 (complete season)", "2021/22 印度超级联赛（完整赛季）", "season"),
     ("world_cup_2018", "2018 World Cup (complete tournament)", "2018 世界杯（完整赛事）", "season"),
     ("world_cup_2022", "2022 World Cup (complete tournament)", "2022 世界杯（完整赛事）", "season"),
-    ("world_cup", "World Cups 2018 + 2022", "2018+2022 世界杯合计", "aggregate"),
-    ("clasico", "El Clásico 2009/10–2017/18", "2009/10–2017/18 国家德比", "aggregate"),
+    ("euro_2020", "UEFA Euro 2020 (complete tournament)", "2020 欧洲杯（完整赛事）", "season"),
+    ("euro_2024", "UEFA Euro 2024 (complete tournament)", "2024 欧洲杯（完整赛事）", "season"),
+    ("copa_america_2024", "Copa America 2024 (complete tournament)", "2024 美洲杯（完整赛事）", "season"),
+    ("afcon_2023", "AFCON 2023 (complete tournament)", "2023 非洲杯（完整赛事）", "season"),
+    ("league", "All complete league seasons", "联赛（完整赛季合计）", "category"),
+    ("champions_league", "UEFA Champions League (no complete season in Open Data)", "欧冠（开放数据无完整赛季）", "category"),
+    ("world_cup", "World Cups 2018 + 2022", "世界杯（2018+2022）", "category"),
+    ("national_team_other", "Other senior national-team tournaments", "国家队其他比赛", "category"),
     ("overall", "Overall dataset (all matches)", "全部数据总体", "aggregate"),
 ]
 
@@ -474,16 +481,19 @@ def plot_goals_vs_xg(comparison, out_path):
 def plot_scope_stability(comparison, out_path):
     scopes = [
         ("laliga_2015_16", "2015/16 西甲"),
+        ("league", "联赛（完整赛季）"),
+        ("champions_league", "欧冠（无完整赛季）"),
         ("world_cup_2018", "2018 世界杯"),
         ("world_cup_2022", "2022 世界杯"),
-        ("clasico", "国家德比"),
+        ("world_cup", "世界杯合计"),
+        ("national_team_other", "国家队其他比赛"),
         ("overall", "全部数据总体"),
     ]
     metrics = [
         ("p90_npg", "每 90 分钟非点球进球"),
         ("p90_xa", "每 90 分钟 xA"),
     ]
-    fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
+    fig, axes = plt.subplots(1, 2, figsize=(15, 4.8))
     for ax, (column, title) in zip(axes, metrics):
         positions = np.arange(len(scopes))
         width = 0.36
@@ -502,12 +512,12 @@ def plot_scope_stability(comparison, out_path):
                 color=PLAYER_COLORS[player],
             )
         ax.set_xticks(positions)
-        ax.set_xticklabels([label for _, label in scopes])
+        ax.set_xticklabels([label for _, label in scopes], rotation=20, ha="right", fontsize=7)
         ax.set_title(title)
         ax.set_ylabel("每 90 分钟")
         ax.grid(axis="y", alpha=0.25)
         ax.legend(fontsize=8)
-    fig.suptitle("梅西 vs C罗：完整赛季 / 赛事 / 总体口径对比（每 90 分钟）")
+    fig.suptitle("梅西 vs C罗：联赛 / 欧冠 / 世界杯 / 国家队其他 / 总体（每 90 分钟）")
     fig.tight_layout(rect=[0, 0, 1, 0.95])
     fig.savefig(out_path, dpi=160)
     plt.close(fig)
@@ -541,7 +551,7 @@ def main():
     player_scope_stats[player_scope_stats["scope_type"] == "season"].to_csv(
         args.processed_dir / "player_season_stats.csv", index=False
     )
-    player_scope_stats[player_scope_stats["scope_type"] == "aggregate"].to_csv(
+    player_scope_stats[player_scope_stats["scope_type"] != "season"].to_csv(
         args.processed_dir / "player_overall_stats.csv", index=False
     )
 
@@ -549,6 +559,16 @@ def main():
         player_scope_stats["player_id"].isin(TARGET_PLAYERS)
     ].copy()
     comparison.to_csv(args.processed_dir / "player_comparison.csv", index=False)
+
+    # Head-to-head rows only where BOTH target players have data in the same
+    # scope. Scopes where only one player appears are deliberately excluded.
+    common_scope_counts = comparison.groupby("scope")["player_id"].nunique()
+    common_scopes = common_scope_counts[
+        common_scope_counts == len(TARGET_PLAYERS)
+    ].index
+    comparison[comparison["scope"].isin(common_scopes)].to_csv(
+        args.processed_dir / "player_comparison_common.csv", index=False
+    )
 
     # Scope metadata, useful for reading the tables.
     scope_rows = []

@@ -14,13 +14,26 @@ SCOPE_KEYS = [
     "laliga_2015_16",
     "premier_league_2015_16",
     "serie_a_2015_16",
-    "complete_season",
+    "indian_super_league_2021_22",
     "world_cup_2018",
     "world_cup_2022",
+    "euro_2020",
+    "euro_2024",
+    "copa_america_2024",
+    "afcon_2023",
+    "league",
+    "champions_league",
     "world_cup",
-    "clasico",
+    "national_team_other",
     "overall",
 ]
+
+EXPECTED_MATCHES = 1569
+EXPECTED_CATEGORY_MATCHES = {
+    "league": 1255,
+    "world_cup": 128,
+    "national_team_other": 186,
+}
 
 
 def require(condition, message):
@@ -48,15 +61,46 @@ def main():
     comparison = pd.read_csv(
         args.processed_dir / "player_comparison.csv", low_memory=False
     )
+    comparison_common = pd.read_csv(
+        args.processed_dir / "player_comparison_common.csv", low_memory=False
+    )
     scope_stats = pd.read_csv(
         args.processed_dir / "player_scope_stats.csv", low_memory=False
     )
     metadata = pd.read_csv(args.processed_dir / "scope_metadata.csv", low_memory=False)
 
     selection = json.loads(args.selected.read_text(encoding="utf-8"))
+    audit_path = Path("data/coverage_audit.csv")
+    if audit_path.exists():
+        audit = pd.read_csv(audit_path)
+        require(int(audit["included"].sum()) == 10, "coverage audit included count")
+        ucl = audit[audit["competition"].eq("Champions League")]
+        require(len(ucl) > 0, "Champions League audit rows")
+        require(
+            not ucl["included"].any() and not ucl["complete"].any(),
+            "Champions League must not be marked complete",
+        )
+        require(
+            int(audit.loc[audit["included"], "matches"].sum()) == EXPECTED_MATCHES,
+            "included matches in coverage audit",
+        )
+    require(len(selection) == EXPECTED_MATCHES, "complete season selection count")
     require(len(selection) == len(matches), "selected vs matches row count")
     require(matches["match_id"].nunique() == len(matches), "duplicate match_id")
     require(matches["match_id"].is_unique, "matches table has duplicate rows")
+    for category, expected in EXPECTED_CATEGORY_MATCHES.items():
+        require(
+            int(matches["category"].eq(category).sum()) == expected,
+            f"category {category} should have {expected} matches",
+        )
+    require(
+        set(matches["category"]) == set(EXPECTED_CATEGORY_MATCHES),
+        "unexpected match category",
+    )
+    require(
+        int(matches["scope_champions_league"].sum()) == 0,
+        "Champions League has no complete season and must stay empty",
+    )
 
     selected_scopes = [
         set(m.get("scopes", [])) | {"overall"} for m in selection
@@ -124,11 +168,29 @@ def main():
             name in set(comparison["player"]),
             f"{name} missing from player_comparison",
         )
-    for scope in ["laliga_2015_16", "complete_season", "world_cup_2018", "world_cup_2022", "world_cup", "clasico", "overall"]:
+    for scope in [
+        "laliga_2015_16",
+        "world_cup_2018",
+        "world_cup_2022",
+        "league",
+        "world_cup",
+        "national_team_other",
+        "overall",
+    ]:
         subset = comparison[comparison["scope"] == scope]
         require(set(subset["player"]) == {"Lionel Messi", "Cristiano Ronaldo"},
                 f"missing comparison rows in {scope}")
     require(len(scope_stats) > 0, "empty player_scope_stats")
+    common_counts = comparison_common.groupby("scope")["player"].nunique()
+    require(
+        len(common_counts) > 0 and (common_counts == 2).all(),
+        "common comparison must contain both players in every scope",
+    )
+    for one_player_scope in ["euro_2020", "euro_2024", "copa_america_2024"]:
+        require(
+            one_player_scope not in set(comparison_common["scope"]),
+            f"{one_player_scope} must not enter the head-to-head common table",
+        )
     for name, expected_apps, expected_goals in [
         ("Lionel Messi", 33, 26),
         ("Cristiano Ronaldo", 36, 35),
@@ -151,7 +213,14 @@ def main():
     require(selection_metrics["best_model"] in {"logistic", "rf", "hgb"}, "bad selected model")
     require(selection_metrics["test_matches"] == 64, "2022 World Cup holdout matches")
     require(selection_metrics["test_shots"] > 0, "2022 World Cup holdout shots")
-    require(selection_metrics["train_matches"] == 1220, "training-pool matches")
+    require(
+        selection_metrics.get("holdout_scope") == "world_cup_2022",
+        "2022 World Cup holdout scope",
+    )
+    require(
+        selection_metrics["train_matches"] == EXPECTED_MATCHES - 64,
+        "training-pool matches",
+    )
     metrics = pd.read_csv(args.results_dir / "model_metrics.csv")
     require(len(metrics) == 5, "model metrics should have 5 rows")
     require(
@@ -159,7 +228,10 @@ def main():
         "missing CV log loss",
     )
     by_scope = pd.read_csv(args.results_dir / "model_metrics_by_scope.csv")
-    require(set(by_scope["scope_key"]) == set(SCOPE_KEYS), "missing model metrics by scope")
+    require(
+        set(by_scope["scope_key"]) == set(SCOPE_KEYS) - {"champions_league"},
+        "missing model metrics by scope",
+    )
 
     print(
         f"OK: {len(matches)} matches, {len(shots)} shots, "
