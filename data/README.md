@@ -2,9 +2,11 @@
 
 ## 来源
 
-所有事件和阵容信息来自 **StatsBomb Open Data**（`hudl/open-data`）。发布或转载基于这些数据的分析时，请按 StatsBomb 的要求注明数据来源为 StatsBomb；数据条款与 logo 见 [StatsBomb Media Pack](https://statsbomb.com/media-pack/)。
+主项目的事件和阵容信息来自 **StatsBomb Open Data**（`hudl/open-data`）。发布或转载基于这些数据的分析时，请按 StatsBomb 的要求注明数据来源为 StatsBomb；数据条款与 logo 见 [StatsBomb Media Pack](https://statsbomb.com/media-pack/)。
 
 仓库不提交原始 JSON，只提交处理后的 CSV。`src/download_data.py` 会根据 `data/selected_matches.json` 下载原始事件和阵容文件；已有且能解析的 JSON 会跳过。
+
+连续赛季专题另外使用公开的 Understat、WhoScored/Kaggle、FBref 和 Sofascore 数据，见下面的“连续赛季专题数据”一节；这些数据与主项目的 StatsBomb 完整赛季池分开聚合，不混入 `player_scope_stats.csv`。
 
 ## 样本选择：完整赛季/赛事优先
 
@@ -60,8 +62,43 @@
 | `processed/player_comparison.csv` | 17 | 156 | Messi / Ronaldo 各自有数据的 scope 对比（保留单边 scope） |
 | `processed/player_comparison_common.csv` | 14 | 156 | Messi / Ronaldo **同一 scope 都有数据**的对比，共 7 个 scope |
 | `processed/player_percentile_profile.csv` | 42 | 9 | Messi / Ronaldo 在 2015/16 西甲前锋池（≥900 分钟，84 人）的 21 项百分位 |
+| `processed/continuous_player_seasons.csv` | 22 | 55 | 连续专题的逐季/逐届明细：西甲 4 季、欧冠 4 季、世界杯 3 届 × 2 人 |
+| `processed/continuous_player_windows.csv` | 6 | 61 | 连续专题的窗口合计：西甲/欧冠/世界杯 × 2 人 |
+| `processed/continuous_data_availability.csv` | 3 | 9 | 三个赛事的 xG/xA、progressive、过人与来源覆盖说明 |
 
 `coverage_audit.csv` 在 `data/` 目录而不是 `processed/`，记录 80 个候选赛季/赛事的场次、预期场次、是否完整、是否纳入及原因。
+
+## 连续赛季专题数据
+
+该专题的窗口和口径：
+
+- **西甲**：2014/15、2015/16、2016/17、2017/18 连续 4 季；同窗口再汇总。
+- **欧冠**：2014/15–2017/18 连续 4 季；同窗口再汇总。
+- **世界杯**：2014、2018、2022 连续 3 届；同窗口再汇总。
+
+来源与覆盖：
+
+| 赛事 | 基础 G/A/分钟 | xG/xA | 推进/组织 | 突破 |
+|---|---|---|---|---|
+| 西甲 | Understat 逐季 | Understat 4/4 | Understat xGChain/xGBuildup 4/4；FBref PrgP/PrgC 仅 2017/18 | WhoScored 每场成功过人折算；FBref take-on 仅 2017/18 |
+| 欧冠 | Sofascore 逐季 | **0/4 不可得** | Sofascore 对方半场成功传球作为代理；无 PrgP/PrgC | Sofascore 成功过人/成功率 4/4 |
+| 世界杯 | 2014 Sofascore；2018/22 StatsBomb | **2/3**（2018、2022） | StatsBomb PrgP/PrgC 2018/2022；2014 不可得 | 三届皆有；2018/22 用 StatsBomb，2014 用 Sofascore；对方半场传球三届均 Sofascore |
+
+缺失处理：
+
+- 欧冠 4 季的逐球员公开源没有 xG/xA；`xg`、`xa` 及对应比率保持空值，不补 0，不用其他赛事或自建模型硬填。
+- 世界杯 2014 没有 xG/xA 与 progressive 数据；`continuous_player_windows.csv` 的 WC 窗口保留总 G/A，但 `goals_in_xg_window` / `assists_in_xa_window` 只统计 2018+2022，`xg_coverage` / `xa_coverage` 为 `2/3`。
+- 西甲 `progressive_passes` / `progressive_carries` 只在 2017/18 取 FBref 精确分项；窗口的 `progression_coverage` 为 `1/4`。其余 3 季保留 xGChain/xGBuildup（Understat）作为推进参与指标。
+- 西甲成功过人/90 由 WhoScored 每场成功过人、出场数和实际分钟折算；只有 2017/18 有 FBref 尝试/成功过人明细。因此多数西甲赛季不显示过人成功率，避免用成功数反推尝试数。
+- WhoScored/Kaggle 的最早赛季为 2009/10，但 xG/xA 从 2014/15 才有；为保持高阶指标连续，本专题窗口从 2014/15 开始。更早赛季可以另做基础产出表，不纳入本表的 xG/xA 比率。
+
+主要字段：
+
+- 身份与时间：`player`, `player_zh`, `competition`, `competition_zh`, `season`, `season_order`, `team`, `position`, `matches`, `minutes`。
+- 产出：`goals`, `assists`, `xg`, `xa`, `goals_minus_xg`, `goals_per_xg`, `assists_minus_xa`, `assists_per_xa`, `goals_per90`, `assists_per90`, `xg_per90`, `xa_per90`, `shots`。
+- 推进/组织：`xg_chain`, `xg_buildup`, `xg_chain_per90`, `xg_buildup_per90`, `key_passes`, `key_passes_per90`, `progressive_passes`, `progressive_passes_per90`, `progressive_carries`, `progressive_carries_per90`, `opposition_half_passes`, `opposition_half_passes_per90`。
+- 突破/传球：`dribbles_completed`, `dribbles_attempted`, `dribbles_per90`, `dribbles_per_match`, `dribble_success_pct`, `passes_per_match`, `pass_success_pct`, `through_balls_per_match`。
+- 来源与覆盖：`source_goals`, `source_xg`, `source_xa`, `source_progression`, `source_dribbles`, `notes`；窗口文件另有 `window`, `xg_coverage`, `xa_coverage`, `progression_coverage`, `goals_in_xg_window`, `assists_in_xa_window`。
 
 ### xG 模型口径
 
@@ -123,10 +160,18 @@ python src/build_selection.py
 python src/build_dataset.py
 python src/train_xg.py
 python src/analyze_players.py
+python src/build_continuous_comparison.py
 python src/validate.py
 ```
 
 `src/download_data.py` 使用 jsDelivr 镜像下载 StatsBomb 原始 JSON；如果某个镜像不可用，会自动重试其他镜像。当前下载顺序为 gcore → fastly → cdn，已有且能解析的 JSON 会跳过。`src/build_selection.py` 从 StatsBomb 的 competitions/seasons/matches 文件重建 `selected_matches.json`，并生成 `data/coverage_audit.csv`；不再手动添加国家德比或单场欧冠样本。
+
+连续专题脚本的可复现边界：`src/build_continuous_comparison.py` 读取下列本地外部原始快照，它们未提交到仓库（`.gitignore` 排除了这些路径）；克隆后可以直接使用已提交的 `data/processed/continuous_*.csv` 与图表，若要重跑脚本则需先补齐这些文件：
+
+- `data/understat_kaggle/understats/La_Liga/player.csv`
+- `data/kaggle_datasets/suwadith__europes-top-5-league-player-stats.zip`
+- `data/kaggle_datasets/emrey3lmaz/Top5_League_Players_2017to2024_dataset.csv`
+- `data/raw/continuous/sofascore/` 下的 14 个 JSON：8 个欧冠逐季 JSON（`ucl_2014-15_*.json` 等，4 季 × 2 人）和 6 个世界杯 JSON（2014/2018/2022 × 2 人）。2018/2022 世界杯的 G/A、xG/xA、PrgP/PrgC 使用已提交的 StatsBomb 聚合表 `player_scope_stats.csv`，但对方半场成功传球仍从 Sofascore JSON 读取。
 
 当前验证输出：
 
@@ -134,6 +179,7 @@ python src/validate.py
 OK: 1569 matches, 39783 shots, 4042 goals, 44665 player-match rows
 OK: scopes={'scope_laliga_2015_16': 380, ..., 'scope_champions_league': 0, ..., 'scope_overall': 1569}
 OK: selected player xG model = Logistic Regression
+OK: continuous comparison = 22 season rows, 6 windows; UCL xG/xA remains unavailable
 ```
 
 （实际输出会完整打印 15 个 scope 的字典，这里中间部分用省略号表示。）

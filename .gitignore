@@ -12,3 +12,11 @@ data/download_log_retry.txt
 data/build_log.txt
 data/analyze_log.txt
 data/train_xg_log.txt
+
+# Third-party exploratory snapshots; keep only the processed continuous tables.
+data/kaggle_datasets/
+data/kaggle_download.bin
+data/understat_*/
+data/*.html
+data/fotmob_search.json
+data/sofa_test.json

@@ -6,6 +6,8 @@
 
 > 重要边界：这是 **StatsBomb 开放数据中可获得的完整赛事**，不是现实世界中所有赛季。欧冠在 Open Data 中没有完整赛季（每个赛季只有 1 场决赛），因此欧冠保留分类但统计为 0，不用单场决赛冒充完整赛季。
 
+> 连续生涯专题：梅西与 C罗的 **2014/15–2017/18 连续 4 季西甲/欧冠**，以及 **2014–2022 连续 3 届世界杯**，单独见 [`docs/continuous_comparison.md`](docs/continuous_comparison.md)。该专题使用 Understat、WhoScored、FBref、Sofascore 的外部公开数据，补齐 G/xG、A/xA、推进与突破；它不与上面的 StatsBomb 完整赛季池混算。
+
 ## 数据口径
 
 ### 分类口径
@@ -63,6 +65,7 @@ xG 模型使用 **5 折按比赛分组的交叉验证**，Logistic Regression �
 ## 中文结果与图表
 
 - 完整中文分析报告：[`docs/analysis.md`](docs/analysis.md)
+- 连续赛季/连续世界杯专题：[`docs/continuous_comparison.md`](docs/continuous_comparison.md)
 - 数据集与字段说明：[`data/README.md`](data/README.md)
 - 完整覆盖审计：[`data/coverage_audit.csv`](data/coverage_audit.csv)
 
@@ -76,6 +79,10 @@ xG 模型使用 **5 折按比赛分组的交叉验证**，Logistic Regression �
 | [`figures/player_per90_laliga.png`](figures/player_per90_laliga.png) | 2015/16 西甲梅西 vs C罗每 90 分钟指标 |
 | [`figures/player_percentile_profile.png`](figures/player_percentile_profile.png) | 梅西/C罗 2015/16 西甲前锋池百分位画像 |
 | [`figures/player_scope_stability.png`](figures/player_scope_stability.png) | 梅西/C罗在各分类口径下的每 90 分钟表现 |
+| [`figures/continuous_laliga_xg_goals.png`](figures/continuous_laliga_xg_goals.png) | 西甲连续 4 季：实际进球/预期进球、实际助攻/预期助攻 |
+| [`figures/continuous_laliga_progression.png`](figures/continuous_laliga_progression.png) | 西甲连续 4 季：推进、组织、突破与 2017/18 精确推进 |
+| [`figures/continuous_ucl.png`](figures/continuous_ucl.png) | 欧冠连续 4 季：进球、助攻、突破与推进代理 |
+| [`figures/continuous_worldcup.png`](figures/continuous_worldcup.png) | 世界杯连续 3 届：产出、xG/xA、推进与突破 |
 
 ## 关键结果
 
@@ -100,6 +107,14 @@ xG 模型使用 **5 折按比赛分组的交叉验证**，Logistic Regression �
 | 带球成功/90 | 5.74 | 1.48 |
 | 禁区内动作/90 | 18.86 | 23.89 |
 
+### 连续赛季与连续世界杯（梅西 vs C罗）
+
+- 西甲 2014/15–2017/18 连续 4 季：梅西 140 球 / 118.83 xG（1.18）、55 助攻 / 62.54 xA（0.88）；C罗 134 球 / 127.31 xG（1.05）、38 助攻 / 32.32 xA（1.18）。梅西的 xGChain/90 为 1.41、C罗 1.18；成功过人/90 为 4.52 vs 1.28。
+- 欧冠 2014/15–2017/18 连续 4 季：梅西 39 场 33 球 10 助攻，C罗 50 场 53 球 15 助攻；该窗口公开逐球员数据没有 xG/xA，故不计算 G/xG、A/xA。
+- 世界杯 2014/2018/2022 连续 3 届：梅西 18 场 12 球 5 助攻，C罗 12 场 6 球 1 助攻；2018+2022 有 xG/xA 的两届，梅西 8 球 / 7.91 xG（1.01）、4 助攻 / 3.43 xA（1.16），C罗 5 球 / 4.64 xG（1.08）、0 助攻 / 0.43 xA（0.00）。
+
+完整逐季表、口径和限制见 [`docs/continuous_comparison.md`](docs/continuous_comparison.md)。
+
 ### 分类口径（不混算）
 
 `scope_metadata.csv` 保留 15 个 scope（含 0 场的欧冠）；有球员记录的是 14 个非空 scope。`player_comparison.csv` 保留每名球员各自有数据的 scope；`player_comparison_common.csv` 只保留**两名球员在同一 scope 都有数据**的行，避免 Euro 2020、Euro 2024、Copa 2024 等单边赛事进入直接对比。联赛、世界杯、国家队其他、总体不会互相混算；`overall` 是跨类别汇总，类别合计不能重复相加。
@@ -121,6 +136,7 @@ D:\足球\.venv\Scripts\python.exe -X utf8 src\build_selection.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\build_dataset.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\train_xg.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\analyze_players.py
+D:\足球\.venv\Scripts\python.exe -X utf8 src\build_continuous_comparison.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\validate.py
 ```
 
@@ -130,10 +146,15 @@ D:\足球\.venv\Scripts\python.exe -X utf8 src\validate.py
 OK: 1569 matches, 39783 shots, 4042 goals, 44665 player-match rows
 OK: scopes={'scope_laliga_2015_16': 380, ..., 'scope_champions_league': 0, ..., 'scope_overall': 1569}
 OK: selected player xG model = Logistic Regression
+OK: continuous comparison = 22 season rows, 6 windows; UCL xG/xA remains unavailable
 ```
 
 （实际输出会完整打印 15 个 scope 的字典，这里中间部分用省略号表示。）
 
+连续专题的 `data/processed/continuous_*.csv` 和图表已提交到仓库，可直接查看；重新运行 `src/build_continuous_comparison.py` 需要本地准备其外部原始快照（Understat、WhoScored/Kaggle、FBref、Sofascore），这些原始快照不提交，路径见 [`data/README.md`](data/README.md) 的“连续赛季专题数据”。
+
 ## 数据来源
 
-StatsBomb Open Data：<https://github.com/statsbomb/open-data>。项目只使用公开可下载的赛事事件与阵容文件；不包含 StatsBomb 未开放的私有数据。
+StatsBomb Open Data：<https://github.com/statsbomb/open-data>。主项目只使用公开可下载的赛事事件与阵容文件；不包含 StatsBomb 未开放的私有数据。
+
+连续生涯专题另外使用：Understat（2014/15–2017/18 西甲逐季球员 xG/xA/xGChain/xGBuildup）、WhoScored/Kaggle 球员统计（过人、传球、出场分钟）、FBref（2017/18 西甲精确 PrgP/PrgC/take-on）和 Sofascore（2014/15–2017/18 欧冠逐季球员统计、2014 世界杯基础统计）。各来源的指标定义和缺失见 [`data/README.md`](data/README.md)。

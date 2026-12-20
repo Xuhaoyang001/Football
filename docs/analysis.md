@@ -148,9 +148,36 @@
 
 ![2015/16 西甲梅西与 C罗：实际产出与预期产出](../figures/player_laliga_goals_xg.png)
 
-## 五、世界杯：2018 与 2022 分开统计
+## 五、连续赛季与连续世界杯专题（梅西 vs C罗）
 
-### 5.1 2018 世界杯
+2026-12-20 增补：不再只看单个完整赛季，而是把 **西甲 2014/15–2017/18 连续 4 季、欧冠 2014/15–2017/18 连续 4 季、世界杯 2014/2018/2022 连续 3 届** 分别作为窗口，比较梅西和 C罗的 G/xG、A/xA、推进与突破。完整逐季表、数据覆盖和口径说明见 [连续赛季与连续世界杯专题](continuous_comparison.md)；本节的窗口值由 `src/build_continuous_comparison.py` 生成。
+
+| 球员 | 窗口 | 出场 / 分钟 | 总 G | 入 xG 覆盖 G | xG | G/xG | 总 A | 入 xA 覆盖 A | xA | A/xA |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 梅西 | 西甲 2014/15–17/18 | 141 / 11,927 | 140 | 140 | 118.83 | 1.18 | 55 | 55 | 62.54 | 0.88 |
+| C罗 | 西甲 2014/15–17/18 | 127 / 11,139 | 134 | 134 | 127.31 | 1.05 | 38 | 38 | 32.32 | 1.18 |
+| 梅西 | 欧冠 2014/15–17/18 | 39 / 3,369 | 33 | — | — | — | 10 | — | — | — |
+| C罗 | 欧冠 2014/15–17/18 | 50 / 4,544 | 53 | — | — | — | 15 | — | — | — |
+| 梅西 | 世界杯 2014/2018/2022 | 18 / 1,805.6 | 12 | 8 | 7.91 | 1.01 | 5 | 4 | 3.43 | 1.16 |
+| C罗 | 世界杯 2014/2018/2022 | 12 / 956.0 | 6 | 5 | 4.64 | 1.08 | 1 | 0 | 0.43 | 0.00 |
+
+| 球员 | 西甲 xGChain/90 | 西甲 xGBuildup/90 | 西甲 过人/90 | 欧冠 过人/90 | 欧冠 对方半场成功传球/90 | 世界杯 PrgP | 世界杯 PrgC | 世界杯 过人/90 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 梅西 | 1.41 | 0.56 | 4.52 | 5.10 | 42.80 | 136 | 89 | 4.04 |
+| C罗 | 1.18 | 0.29 | 1.28 | 1.39 | 21.01 | 26 | 26 | 1.04 |
+
+**读法**：
+
+- 西甲窗口的 G/xG 和 A/xA 都来自 Understat 同源口径。梅西 4 季 G/xG 为 1.18、A/xA 为 0.88；C罗为 1.05 和 1.18。梅西推进/组织明显更高，C罗更偏终结。
+- 欧冠窗口只有 Sofascore 的 G/A、过人和对方半场传球等连续数据；**没有逐球员 xG/xA**，所以 G/xG、A/xA 不计算。欧冠 G/A 和过人/推进代理可以看出两人不同的角色，但不能用 xG 解释效率。
+- 世界杯总 G/A 覆盖 2014、2018、2022 三届；xG/xA 只覆盖 2018 和 2022。因此 G/xG、A/xA 的分子使用“入 xG 覆盖 G/入 xA 覆盖 A”（梅西 8/4，C罗 5/0），不能用 12/7.91 或 6/4.64 重算。
+- 世界杯 PrgP/PrgC 只在 2018、2022 有 StatsBomb 数据；2014 缺失。西甲 PrgP/PrgC 只在 2017/18 有 FBref 精确分项：梅西 333/211，C罗 99/118；其余 3 季用 Understat xGChain/xGBuildup 看推进参与。
+
+> 连续专题的时间窗口是连续赛季/连续届次，但指标覆盖不连续：欧冠 4 季没有 xG/xA，世界杯 2014 没有 xG/xA 和 progressive，西甲精确 PrgP/PrgC 只有 2017/18。缺失处保留为“—”，不补零；“总 G/A”与“覆盖率”分开列出。更早的 2009/10–2013/14 有部分基础数据但没有连续 xG/xA，故本表从 2014/15 起。
+
+## 六、世界杯：2018 与 2022 分开统计
+
+### 6.1 2018 世界杯
 
 | 指标 | 梅西 | C罗 |
 |---|---:|---:|
@@ -164,7 +191,7 @@
 | xG / npxG（本项目） | 2.12 / 1.27 | 2.73 / 1.05 |
 | xA（本项目） | 0.95 | 0.26 |
 
-### 5.2 2022 世界杯
+### 6.2 2022 世界杯
 
 | 指标 | 梅西 | C罗 |
 |---|---:|---:|
@@ -186,7 +213,7 @@
 
 > 注意：世界杯每名球员只打了少数场次。每 90 分钟值在小样本下波动很大，不能像联赛赛季那样用于稳定比较。国家队/赛事样本还受球队淘汰轮次影响，存在“出场越多、机会越多”的选择效应。
 
-## 六、分类合计与总体：不混算，也不重复相加
+## 七、分类合计与总体：不混算，也不重复相加
 
 `player_comparison_common.csv` 只保留梅西与 C罗在**同一 scope 都有数据**的行，共 7 个 scope；Euro 2020、Euro 2024、Copa America 2024 等只有一人有数据的单边 scope 被排除。下表给出两人的出场与核心每 90 分钟值，便于理解“分类 vs 总体”的关系。
 
@@ -209,7 +236,7 @@
 
 ![梅西与 C罗：联赛/欧冠/世界杯/国家队其他/总体的每 90 分钟对比](../figures/player_scope_stability.png)
 
-## 七、同位置百分位与角色差异（2015/16 西甲）
+## 八、同位置百分位与角色差异（2015/16 西甲）
 
 百分位池为同位置前锋、至少 900 分钟，共 84 名球员；`better_percentile` 对“越低越好”的指标已反转，不能把被抢断、失误等原始百分位误读成越低越差。
 
@@ -233,7 +260,7 @@
 
 ![梅西与 C罗在 2015/16 西甲前锋池中的百分位画像](../figures/player_percentile_profile.png)
 
-## 八、模型与图表文件
+## 九、模型与图表文件
 
 | 文件 | 内容 |
 |---|---|
@@ -253,10 +280,17 @@
 | [`figures/player_per90_laliga.png`](../figures/player_per90_laliga.png) | 梅西/C罗每 90 分钟对比 |
 | [`figures/player_percentile_profile.png`](../figures/player_percentile_profile.png) | 梅西/C罗同位置百分位画像 |
 | [`figures/player_scope_stability.png`](../figures/player_scope_stability.png) | 各分类口径下的每 90 分钟表现 |
+| [`data/processed/continuous_player_seasons.csv`](../data/processed/continuous_player_seasons.csv) | 连续专题逐季/逐届明细（22 行、55 列） |
+| [`data/processed/continuous_player_windows.csv`](../data/processed/continuous_player_windows.csv) | 连续专题窗口合计（6 行、61 列） |
+| [`docs/continuous_comparison.md`](continuous_comparison.md) | 连续赛季与连续世界杯中文专题报告 |
+| [`figures/continuous_laliga_xg_goals.png`](../figures/continuous_laliga_xg_goals.png) | 西甲连续 4 季 G/xG、A/xA |
+| [`figures/continuous_laliga_progression.png`](../figures/continuous_laliga_progression.png) | 西甲连续 4 季推进、组织与突破 |
+| [`figures/continuous_ucl.png`](../figures/continuous_ucl.png) | 欧冠连续 4 季产出、过人与推进代理 |
+| [`figures/continuous_worldcup.png`](../figures/continuous_worldcup.png) | 世界杯连续 3 届产出、xG/xA、推进与突破 |
 
 ![各完整赛季 / 赛事与类别 xG 对数损失：自建模型 vs StatsBomb](../figures/season_xg_comparison.png)
 
-## 九、限制与解释边界
+## 十、限制与解释边界
 
 1. **Open Data 覆盖不是世界全部**：本报告严格纳入 Open Data 中“完整”的赛事，因此只有 4 个联赛赛季、2 届世界杯和 4 个国家队完整赛事；不能把它外推为所有赛季或所有国家队比赛。
 2. **欧冠没有完整赛季**：欧冠 18 个赛季在 Open Data 中都是单场决赛，本报告保留分类但统计为 0，不把单场进球/射门包装成赛季统计。
@@ -266,8 +300,9 @@
 6. **xG 模型不是时间外预测**：2022 世界杯留出是赛事留出，但训练池包含 2022 年后的比赛；如果要做严格时间预测，需要按日期截断训练集重新训练。此外 xG 只预测射门转化概率，不评估传球选择、防守质量或比赛状态。
 7. **统计定义有边界**：`box_actions` 包含所有事件落点在禁区的记录，不等于触球；`turnovers` 只含被抢断和停球失误，不含传球失误；点球大战排除，加时赛保留。
 8. **覆盖审计的人工规则**：完整赛季以 StatsBomb 场次等于预期场次为准；对 2018 世界杯等赛事这是清晰标准，但若 Open Data 之后补赛场次，需要重跑 `build_selection.py` 并重新审计。
+9. **连续专题的跨源与缺失**：连续赛季专题使用 Understat、WhoScored、FBref、Sofascore，指标定义与 StatsBomb 不完全相同；欧冠 4 季没有逐球员 xG/xA，世界杯 2014 没有 xG/xA/Progressive，西甲 PrgP/PrgC 只有 2017/18。窗口合计的 xG/xA 只覆盖有数据的赛季/届次，未用其他来源补值。
 
-## 十、复现与验证
+## 十一、复现与验证
 
 ```powershell
 D:\足球\.venv\Scripts\python.exe -X utf8 src\download_data.py --kind events
@@ -276,6 +311,7 @@ D:\足球\.venv\Scripts\python.exe -X utf8 src\build_selection.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\build_dataset.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\train_xg.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\analyze_players.py
+D:\足球\.venv\Scripts\python.exe -X utf8 src\build_continuous_comparison.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\validate.py
 ```
 
@@ -286,6 +322,8 @@ D:\足球\.venv\Scripts\python.exe -X utf8 src\validate.py
 - 10 个完整赛季/赛事均纳入、70 个部分覆盖赛季排除；
 - 2022 世界杯留出集为 64 场 / 1,453 次射门，训练池为 1,505 场 / 38,330 次射门；
 - Messi/Ronaldo 共同对比表 7 个 scope、双方齐全；单边 Euro/Copa 不出现在共同表；
-- xG 预测均落在 [0,1]，2022 世界杯进球数为 169。
+- xG 预测均落在 [0,1]，2022 世界杯进球数为 169；
+- 连续专题 22 行逐季/逐届明细、6 行窗口、3 行可用性；西甲 4 季/欧冠 4 季/世界杯 3 届齐全；欧冠 xG/xA 为空而非 0；窗口 G/xG、A/xA 与覆盖赛季一致；
+- `src/validate.py` 输出 `OK: continuous comparison = 22 season rows, 6 windows; UCL xG/xA remains unavailable`。
 
-数据来源：**StatsBomb Open Data**。使用/转载时请按 StatsBomb 的要求标注数据来源为 StatsBomb；数据条款见 [StatsBomb Media Pack](https://statsbomb.com/media-pack/)。
+数据来源：主项目为 **StatsBomb Open Data**；连续赛季专题另用 **Understat、WhoScored/Kaggle、FBref、Sofascore**。使用/转载时请按各来源要求标注；StatsBomb 数据条款见 [StatsBomb Media Pack](https://statsbomb.com/media-pack/)。

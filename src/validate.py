@@ -64,6 +64,15 @@ def main():
     comparison_common = pd.read_csv(
         args.processed_dir / "player_comparison_common.csv", low_memory=False
     )
+    continuous_seasons = pd.read_csv(
+        args.processed_dir / "continuous_player_seasons.csv", low_memory=False
+    )
+    continuous_windows = pd.read_csv(
+        args.processed_dir / "continuous_player_windows.csv", low_memory=False
+    )
+    continuous_availability = pd.read_csv(
+        args.processed_dir / "continuous_data_availability.csv", low_memory=False
+    )
     scope_stats = pd.read_csv(
         args.processed_dir / "player_scope_stats.csv", low_memory=False
     )
@@ -209,6 +218,116 @@ def main():
             f"unexpected goals for {name}",
         )
 
+    require(len(continuous_seasons) == 22, "continuous season rows")
+    require(len(continuous_windows) == 6, "continuous window rows")
+    require(len(continuous_availability) == 3, "continuous availability rows")
+    expected_continuous_counts = {
+        ("Cristiano Ronaldo", "La Liga"): 4,
+        ("Cristiano Ronaldo", "UEFA Champions League"): 4,
+        ("Cristiano Ronaldo", "FIFA World Cup"): 3,
+        ("Lionel Messi", "La Liga"): 4,
+        ("Lionel Messi", "UEFA Champions League"): 4,
+        ("Lionel Messi", "FIFA World Cup"): 3,
+    }
+    actual_continuous_counts = (
+        continuous_seasons.groupby(["player", "competition"]).size().to_dict()
+    )
+    require(
+        actual_continuous_counts == expected_continuous_counts,
+        "continuous season coverage should be 4 La Liga + 4 UCL + 3 World Cup per player",
+    )
+    require(
+        continuous_windows.groupby(["player", "competition"]).size().eq(1).all(),
+        "continuous window must have one row per player and competition",
+    )
+    ucl_windows = continuous_windows[
+        continuous_windows["competition"].eq("UEFA Champions League")
+    ]
+    require(
+        ucl_windows["xg"].isna().all() and ucl_windows["xa"].isna().all(),
+        "UCL per-player xG/xA is unavailable and must not be fabricated",
+    )
+    require(
+        ucl_windows["goals_per_xg"].isna().all()
+        and ucl_windows["assists_per_xa"].isna().all(),
+        "UCL G/xG and A/xA must be empty",
+    )
+    season_xg = continuous_seasons[
+        continuous_seasons["xg"].notna() & continuous_seasons["xg"].gt(0)
+    ]
+    require(
+        np.allclose(
+            season_xg["goals"] / season_xg["xg"],
+            season_xg["goals_per_xg"],
+        ),
+        "continuous season G/xG mismatch",
+    )
+    season_xa = continuous_seasons[
+        continuous_seasons["xa"].notna() & continuous_seasons["xa"].gt(0)
+    ]
+    require(
+        np.allclose(
+            season_xa["assists"] / season_xa["xa"],
+            season_xa["assists_per_xa"],
+        ),
+        "continuous season A/xA mismatch",
+    )
+    window_xg = continuous_windows[
+        continuous_windows["xg"].notna() & continuous_windows["xg"].gt(0)
+    ]
+    require(
+        np.allclose(
+            window_xg["goals_in_xg_window"] / window_xg["xg"],
+            window_xg["goals_per_xg"],
+        ),
+        "continuous window G/xG mismatch",
+    )
+    window_xa = continuous_windows[
+        continuous_windows["xa"].notna() & continuous_windows["xa"].gt(0)
+    ]
+    require(
+        np.allclose(
+            window_xa["assists_in_xa_window"] / window_xa["xa"],
+            window_xa["assists_per_xa"],
+        ),
+        "continuous window A/xA mismatch",
+    )
+    require(
+        continuous_windows["key_passes_per90"].notna().all(),
+        "continuous window key passes/90",
+    )
+    require(
+        continuous_windows["dribble_success_pct"].dropna().between(0, 100).all(),
+        "continuous window dribble success percentage",
+    )
+    la_liga_windows = continuous_windows[
+        continuous_windows["competition"].eq("La Liga")
+    ]
+    require(
+        la_liga_windows["xg_chain_per90"].notna().all()
+        and la_liga_windows["xg_buildup_per90"].notna().all(),
+        "La Liga window xGChain/xGBuildup per90",
+    )
+    expected_window_totals = {
+        ("Cristiano Ronaldo", "La Liga"): (134, 38, 127.310783, 32.322901),
+        ("Cristiano Ronaldo", "UEFA Champions League"): (53, 15, None, None),
+        ("Cristiano Ronaldo", "FIFA World Cup"): (6, 1, 4.643989, 0.434152),
+        ("Lionel Messi", "La Liga"): (140, 55, 118.825160, 62.538754),
+        ("Lionel Messi", "UEFA Champions League"): (33, 10, None, None),
+        ("Lionel Messi", "FIFA World Cup"): (12, 5, 7.908599, 3.434368),
+    }
+    for (name, competition), (goals, assists, xg, xa) in expected_window_totals.items():
+        row = continuous_windows[
+            continuous_windows["player"].eq(name)
+            & continuous_windows["competition"].eq(competition)
+        ]
+        require(len(row) == 1, f"missing continuous window {name}/{competition}")
+        require(int(row.iloc[0]["goals"]) == goals, "continuous window goals")
+        require(int(row.iloc[0]["assists"]) == assists, "continuous window assists")
+        if xg is not None:
+            require(np.isclose(row.iloc[0]["xg"], xg), "continuous window xG")
+            require(np.isclose(row.iloc[0]["xa"], xa), "continuous window xA")
+
     selection_metrics = json.loads((args.results_dir / "model_selection.json").read_text(encoding="utf-8"))
     require(selection_metrics["best_model"] in {"logistic", "rf", "hgb"}, "bad selected model")
     require(selection_metrics["test_matches"] == 64, "2022 World Cup holdout matches")
@@ -241,6 +360,10 @@ def main():
         f"OK: scopes={matches[[f'scope_{s}' for s in SCOPE_KEYS]].sum().astype(int).to_dict()}"
     )
     print(f"OK: selected player xG model = {selection_metrics['best_model_label']}")
+    print(
+        f"OK: continuous comparison = {len(continuous_seasons)} season rows, "
+        f"{len(continuous_windows)} windows; UCL xG/xA remains unavailable"
+    )
 
 
 if __name__ == "__main__":
