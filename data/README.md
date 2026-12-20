@@ -62,8 +62,8 @@
 | `processed/player_comparison.csv` | 17 | 156 | Messi / Ronaldo 各自有数据的 scope 对比（保留单边 scope） |
 | `processed/player_comparison_common.csv` | 14 | 156 | Messi / Ronaldo **同一 scope 都有数据**的对比，共 7 个 scope |
 | `processed/player_percentile_profile.csv` | 42 | 9 | Messi / Ronaldo 在 2015/16 西甲前锋池（≥900 分钟，84 人）的 21 项百分位 |
-| `processed/continuous_player_seasons.csv` | 22 | 55 | 连续专题的逐季/逐届明细：西甲 4 季、欧冠 4 季、世界杯 3 届 × 2 人 |
-| `processed/continuous_player_windows.csv` | 6 | 61 | 连续专题的窗口合计：西甲/欧冠/世界杯 × 2 人 |
+| `processed/continuous_player_seasons.csv` | 22 | 57 | 连续专题的逐季/逐届明细：西甲 4 季、欧冠 4 季、世界杯 3 届 × 2 人 |
+| `processed/continuous_player_windows.csv` | 6 | 63 | 连续专题的窗口合计：西甲/欧冠/世界杯 × 2 人 |
 | `processed/continuous_data_availability.csv` | 3 | 9 | 三个赛事的 xG/xA、progressive、过人与来源覆盖说明 |
 
 `coverage_audit.csv` 在 `data/` 目录而不是 `processed/`，记录 80 个候选赛季/赛事的场次、预期场次、是否完整、是否纳入及原因。
@@ -95,7 +95,7 @@
 主要字段：
 
 - 身份与时间：`player`, `player_zh`, `competition`, `competition_zh`, `season`, `season_order`, `team`, `position`, `matches`, `minutes`。
-- 产出：`goals`, `assists`, `xg`, `xa`, `goals_minus_xg`, `goals_per_xg`, `assists_minus_xa`, `assists_per_xa`, `goals_per90`, `assists_per90`, `xg_per90`, `xa_per90`, `shots`。
+- 产出：`goals`, `assists`, `xg`, `xa`, `goals_minus_xg`, `goals_per_xg`, `goals_minus_xg_per_xg`, `assists_minus_xa`, `assists_per_xa`, `assists_minus_xa_per_xa`, `goals_per90`, `assists_per90`, `xg_per90`, `xa_per90`, `shots`。其中 `goals_minus_xg_per_xg` 和 `assists_minus_xa_per_xa` 分别是 `(G−xG)/xG`、`(A−xA)/xA` 的相对偏差率，xG/xA 为 0 或缺失时留空。
 - 推进/组织：`xg_chain`, `xg_buildup`, `xg_chain_per90`, `xg_buildup_per90`, `key_passes`, `key_passes_per90`, `progressive_passes`, `progressive_passes_per90`, `progressive_carries`, `progressive_carries_per90`, `opposition_half_passes`, `opposition_half_passes_per90`。
 - 突破/传球：`dribbles_completed`, `dribbles_attempted`, `dribbles_per90`, `dribbles_per_match`, `dribble_success_pct`, `passes_per_match`, `pass_success_pct`, `through_balls_per_match`。
 - 来源与覆盖：`source_goals`, `source_xg`, `source_xa`, `source_progression`, `source_dribbles`, `notes`；窗口文件另有 `window`, `xg_coverage`, `xa_coverage`, `progression_coverage`, `goals_in_xg_window`, `assists_in_xa_window`。

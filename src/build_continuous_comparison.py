@@ -72,7 +72,8 @@ FIG_DIR = ROOT / "figures"
 SEASON_COLUMNS = [
     "player", "player_zh", "competition", "competition_zh", "season", "season_order",
     "team", "position", "matches", "minutes", "goals", "assists", "xg", "xa",
-    "goals_minus_xg", "goals_per_xg", "assists_minus_xa", "assists_per_xa",
+    "goals_minus_xg", "goals_per_xg", "goals_minus_xg_per_xg",
+    "assists_minus_xa", "assists_per_xa", "assists_minus_xa_per_xa",
     "goals_per90", "assists_per90", "xg_per90", "xa_per90", "shots", "shots_per90",
     "xg_chain", "xg_buildup", "xg_chain_per90", "xg_buildup_per90",
     "progressive_passes", "progressive_passes_per90", "progressive_carries",
@@ -150,6 +151,8 @@ def finish_row(row: dict) -> dict:
     )
     row["goals_per_xg"] = ratio(row["goals"], row["xg"])
     row["assists_per_xa"] = ratio(row["assists"], row["xa"])
+    row["goals_minus_xg_per_xg"] = ratio(row["goals_minus_xg"], row["xg"])
+    row["assists_minus_xa_per_xa"] = ratio(row["assists_minus_xa"], row["xa"])
     for quantity in ["xg_chain", "xg_buildup", "progressive_passes",
                      "progressive_carries", "opposition_half_passes",
                      "key_passes"]:
@@ -516,6 +519,8 @@ def aggregate_window(rows: list[dict], player: str, competition: str) -> dict:
     row["assists_minus_xa"] = (
         covered_assists - num(row["xa"]) if not np.isnan(num(row["xa"])) else np.nan
     )
+    row["goals_minus_xg_per_xg"] = ratio(row["goals_minus_xg"], row["xg"])
+    row["assists_minus_xa_per_xa"] = ratio(row["assists_minus_xa"], row["xa"])
     covered_minutes = sum(num(x["minutes"]) for x in subset
                           if not np.isnan(num(x["progressive_passes"])))
     row["progressive_passes_per90"] = (

@@ -249,8 +249,10 @@ def main():
     )
     require(
         ucl_windows["goals_per_xg"].isna().all()
-        and ucl_windows["assists_per_xa"].isna().all(),
-        "UCL G/xG and A/xA must be empty",
+        and ucl_windows["assists_per_xa"].isna().all()
+        and ucl_windows["goals_minus_xg_per_xg"].isna().all()
+        and ucl_windows["assists_minus_xa_per_xa"].isna().all(),
+        "UCL G/xG, A/xA and relative deviation ratios must be empty",
     )
     season_xg = continuous_seasons[
         continuous_seasons["xg"].notna() & continuous_seasons["xg"].gt(0)
@@ -262,6 +264,13 @@ def main():
         ),
         "continuous season G/xG mismatch",
     )
+    require(
+        np.allclose(
+            (season_xg["goals"] - season_xg["xg"]) / season_xg["xg"],
+            season_xg["goals_minus_xg_per_xg"],
+        ),
+        "continuous season (G-xG)/xG mismatch",
+    )
     season_xa = continuous_seasons[
         continuous_seasons["xa"].notna() & continuous_seasons["xa"].gt(0)
     ]
@@ -271,6 +280,13 @@ def main():
             season_xa["assists_per_xa"],
         ),
         "continuous season A/xA mismatch",
+    )
+    require(
+        np.allclose(
+            (season_xa["assists"] - season_xa["xa"]) / season_xa["xa"],
+            season_xa["assists_minus_xa_per_xa"],
+        ),
+        "continuous season (A-xA)/xA mismatch",
     )
     window_xg = continuous_windows[
         continuous_windows["xg"].notna() & continuous_windows["xg"].gt(0)
@@ -282,6 +298,13 @@ def main():
         ),
         "continuous window G/xG mismatch",
     )
+    require(
+        np.allclose(
+            (window_xg["goals_in_xg_window"] - window_xg["xg"]) / window_xg["xg"],
+            window_xg["goals_minus_xg_per_xg"],
+        ),
+        "continuous window (G-xG)/xG mismatch",
+    )
     window_xa = continuous_windows[
         continuous_windows["xa"].notna() & continuous_windows["xa"].gt(0)
     ]
@@ -291,6 +314,13 @@ def main():
             window_xa["assists_per_xa"],
         ),
         "continuous window A/xA mismatch",
+    )
+    require(
+        np.allclose(
+            (window_xa["assists_in_xa_window"] - window_xa["xa"]) / window_xa["xa"],
+            window_xa["assists_minus_xa_per_xa"],
+        ),
+        "continuous window (A-xA)/xA mismatch",
     )
     require(
         continuous_windows["key_passes_per90"].notna().all(),
