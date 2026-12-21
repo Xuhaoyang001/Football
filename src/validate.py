@@ -73,6 +73,26 @@ def main():
     continuous_availability = pd.read_csv(
         args.processed_dir / "continuous_data_availability.csv", low_memory=False
     )
+    strong_laliga_seasons = pd.read_csv(
+        args.processed_dir / "strong_opponents_laliga_seasons.csv", low_memory=False
+    )
+    strong_laliga_windows = pd.read_csv(
+        args.processed_dir / "strong_opponents_laliga_windows.csv", low_memory=False
+    )
+    strong_laliga_advanced = pd.read_csv(
+        args.processed_dir / "strong_opponents_laliga_advanced_2015_16.csv",
+        low_memory=False,
+    )
+    strong_laliga_matches = pd.read_csv(
+        args.processed_dir / "strong_opponents_laliga_matches_2015_16.csv",
+        low_memory=False,
+    )
+    strong_ucl_seasons = pd.read_csv(
+        args.processed_dir / "strong_opponents_ucl_seasons.csv", low_memory=False
+    )
+    strong_ucl_windows = pd.read_csv(
+        args.processed_dir / "strong_opponents_ucl_windows.csv", low_memory=False
+    )
     scope_stats = pd.read_csv(
         args.processed_dir / "player_scope_stats.csv", low_memory=False
     )
@@ -358,6 +378,171 @@ def main():
             require(np.isclose(row.iloc[0]["xg"], xg), "continuous window xG")
             require(np.isclose(row.iloc[0]["xa"], xa), "continuous window xA")
 
+    require(len(strong_laliga_seasons) == 16, "strong La Liga season rows")
+    require(len(strong_laliga_windows) == 4, "strong La Liga window rows")
+    require(len(strong_laliga_advanced) == 4, "strong La Liga advanced rows")
+    require(len(strong_laliga_matches) == 11, "strong La Liga 2015/16 match rows")
+    require(len(strong_ucl_seasons) == 16, "strong UCL season rows")
+    require(len(strong_ucl_windows) == 4, "strong UCL window rows")
+    require(
+        set(strong_laliga_seasons["opponent_tier"]) == {"all", "top4"},
+        "strong La Liga tiers",
+    )
+    require(
+        set(strong_laliga_windows["opponent_tier"]) == {"all", "top4"},
+        "strong La Liga window tiers",
+    )
+    require(
+        strong_laliga_seasons[
+            strong_laliga_seasons["opponent_tier"].eq("all")
+        ].groupby("player").size().eq(4).all(),
+        "strong La Liga all-opponent seasons per player",
+    )
+    require(
+        strong_laliga_seasons[
+            strong_laliga_seasons["opponent_tier"].eq("top4")
+        ].groupby("player").size().eq(4).all(),
+        "strong La Liga top4 seasons per player",
+    )
+    require(
+        strong_laliga_seasons[
+            strong_laliga_seasons["opponent_tier"].eq("top4")
+        ]["team_matches_vs_tier"].eq(6).all(),
+        "each La Liga season should have 6 top4 team matches",
+    )
+    require(
+        strong_laliga_seasons[
+            strong_laliga_seasons["opponent_tier"].eq("all")
+        ]["team_matches_vs_tier"].eq(38).all(),
+        "each complete La Liga season should have 38 team matches",
+    )
+    for name, expected in {
+        "Lionel Messi": (140, 55, 118.825137, 62.538763),
+        "Cristiano Ronaldo": (134, 38, 127.310819, 32.322920),
+    }.items():
+        row = strong_laliga_windows[
+            strong_laliga_windows["player"].eq(name)
+            & strong_laliga_windows["competition"].eq("La Liga")
+            & strong_laliga_windows["opponent_tier"].eq("all")
+        ]
+        require(len(row) == 1, f"missing strong La Liga window {name}")
+        actual = (
+            int(row.iloc[0]["goals"]),
+            int(row.iloc[0]["assists"]),
+            float(row.iloc[0]["xg"]),
+            float(row.iloc[0]["xa"]),
+        )
+        require(actual[0] == expected[0], "strong La Liga window goals")
+        require(actual[1] == expected[1], "strong La Liga window assists")
+        require(np.isclose(actual[2], expected[2]), "strong La Liga window xG")
+        require(np.isclose(actual[3], expected[3]), "strong La Liga window xA")
+    for _, row in strong_laliga_seasons[
+        strong_laliga_seasons["opponent_tier"].eq("top4")
+    ].iterrows():
+        all_row = strong_laliga_seasons[
+            strong_laliga_seasons["player"].eq(row["player"])
+            & strong_laliga_seasons["season"].eq(row["season"])
+            & strong_laliga_seasons["opponent_tier"].eq("all")
+        ].iloc[0]
+        require(row["goals"] <= all_row["goals"], "strong La Liga goals subset")
+        require(row["xg"] <= all_row["xg"] + 1e-9, "strong La Liga xG subset")
+        require(row["assists"] <= all_row["assists"], "strong La Liga assists subset")
+        require(row["xa"] <= all_row["xa"] + 1e-9, "strong La Liga xA subset")
+        require(
+            np.isclose(
+                100 * row["goals"] / all_row["goals"],
+                row["share_of_goals_pct"],
+            ),
+            "strong La Liga goal share",
+        )
+    expected_advanced = {
+        ("Lionel Messi", "all"): (33, 2806.30, 26, 21.263604),
+        ("Lionel Messi", "top4"): (5, 348.46, 2, 0.968271),
+        ("Cristiano Ronaldo", "all"): (36, 3276.89, 35, 31.968426),
+        ("Cristiano Ronaldo", "top4"): (6, 553.91, 1, 1.902331),
+    }
+    for (name, tier), (matches_count, minutes, goals, xg) in expected_advanced.items():
+        row = strong_laliga_advanced[
+            strong_laliga_advanced["player"].eq(name)
+            & strong_laliga_advanced["opponent_tier"].eq(tier)
+        ]
+        require(len(row) == 1, f"missing advanced row {name}/{tier}")
+        require(int(row.iloc[0]["matches"]) == matches_count, "advanced matches")
+        require(np.isclose(row.iloc[0]["minutes"], minutes), "advanced minutes")
+        require(int(row.iloc[0]["goals"]) == goals, "advanced goals")
+        require(np.isclose(row.iloc[0]["xg"], xg), "advanced xG")
+    require(
+        strong_laliga_matches["opponent_tier"].eq("top4").all(),
+        "advanced match rows must all be top4",
+    )
+    match_counts = strong_laliga_matches.groupby("player").size().to_dict()
+    require(
+        match_counts == {"Cristiano Ronaldo": 6, "Lionel Messi": 5},
+        "advanced top4 match counts",
+    )
+    require(
+        strong_ucl_seasons[
+            strong_ucl_seasons["season"].isin(["2014/15", "2015/16"])
+            & strong_ucl_seasons["opponent_tier"].eq("top4")
+        ]["goals"].isna().all(),
+        "early UCL strong goals must be empty",
+    )
+    expected_ucl = {
+        ("Lionel Messi", "2016/17", "all"): (11, 2, 17),
+        ("Lionel Messi", "2016/17", "top4"): (5, 1, 6),
+        ("Lionel Messi", "2017/18", "all"): (6, 2, 10),
+        ("Lionel Messi", "2017/18", "top4"): (2, 0, 4),
+        ("Cristiano Ronaldo", "2016/17", "all"): (12, 5, 13),
+        ("Cristiano Ronaldo", "2016/17", "top4"): (11, 1, 9),
+        ("Cristiano Ronaldo", "2017/18", "all"): (15, 3, 13),
+        ("Cristiano Ronaldo", "2017/18", "top4"): (11, 2, 11),
+    }
+    for (name, season, tier), (goals, assists, team_matches) in expected_ucl.items():
+        row = strong_ucl_seasons[
+            strong_ucl_seasons["player"].eq(name)
+            & strong_ucl_seasons["season"].eq(season)
+            & strong_ucl_seasons["opponent_tier"].eq(tier)
+        ]
+        require(len(row) == 1, f"missing UCL row {name}/{season}/{tier}")
+        require(int(row.iloc[0]["goals"]) == goals, "UCL strong goals")
+        require(int(row.iloc[0]["assists"]) == assists, "UCL strong assists")
+        if tier == "top4":
+            require(
+                int(row.iloc[0]["team_matches_vs_tier"]) == team_matches,
+                "UCL strong team matches",
+            )
+    for name, (all_goals, all_assists, top_goals, top_assists) in {
+        "Lionel Messi": (17, 4, 7, 1),
+        "Cristiano Ronaldo": (27, 8, 22, 3),
+    }.items():
+        all_row = strong_ucl_windows[
+            strong_ucl_windows["player"].eq(name)
+            & strong_ucl_windows["opponent_tier"].eq("all")
+        ]
+        top_row = strong_ucl_windows[
+            strong_ucl_windows["player"].eq(name)
+            & strong_ucl_windows["opponent_tier"].eq("top4")
+        ]
+        require(len(all_row) == 1 and len(top_row) == 1, "UCL strong windows")
+        require(int(all_row.iloc[0]["goals"]) == all_goals, "UCL window all goals")
+        require(int(all_row.iloc[0]["assists"]) == all_assists, "UCL window all assists")
+        require(int(top_row.iloc[0]["goals"]) == top_goals, "UCL window top goals")
+        require(int(top_row.iloc[0]["assists"]) == top_assists, "UCL window top assists")
+        require(
+            np.isclose(
+                100 * top_row.iloc[0]["goals"] / all_row.iloc[0]["goals"],
+                top_row.iloc[0]["share_of_goals_pct"],
+            ),
+            "UCL strong goal share",
+        )
+    require(
+        strong_ucl_seasons["xg"].isna().all()
+        and strong_ucl_seasons["xa"].isna().all()
+        and strong_ucl_windows["xg"].isna().all()
+        and strong_ucl_windows["xa"].isna().all(),
+        "UCL strong xG/xA must remain empty",
+    )
+
     selection_metrics = json.loads((args.results_dir / "model_selection.json").read_text(encoding="utf-8"))
     require(selection_metrics["best_model"] in {"logistic", "rf", "hgb"}, "bad selected model")
     require(selection_metrics["test_matches"] == 64, "2022 World Cup holdout matches")
@@ -393,6 +578,12 @@ def main():
     print(
         f"OK: continuous comparison = {len(continuous_seasons)} season rows, "
         f"{len(continuous_windows)} windows; UCL xG/xA remains unavailable"
+    )
+    print(
+        f"OK: strong opponents = {len(strong_laliga_seasons)} La Liga season rows, "
+        f"{len(strong_laliga_windows)} La Liga windows, "
+        f"{len(strong_ucl_seasons)} UCL season rows; "
+        "UCL 2014/15-2015/16 strong split unavailable"
     )
 
 

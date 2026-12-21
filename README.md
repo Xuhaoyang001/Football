@@ -8,6 +8,8 @@
 
 > 连续生涯专题：梅西与 C罗的 **2014/15–2017/18 连续 4 季西甲/欧冠**，以及 **2014–2022 连续 3 届世界杯**，单独见 [`docs/continuous_comparison.md`](docs/continuous_comparison.md)。该专题使用 Understat、WhoScored、FBref、Sofascore 的外部公开数据，补齐 G/xG、A/xA、推进与突破；它不与上面的 StatsBomb 完整赛季池混算。
 
+> 强队专题：同一连续窗口内，再按**对手当赛季联赛最终前四**拆分，见 [`docs/strong_opponents.md`](docs/strong_opponents.md)。西甲覆盖 2014/15–2017/18，欧冠强队分层覆盖 2016/17–2017/18；欧冠 2014/15–2015/16 无逐场球员进球/助攻表，强队行留空。
+
 ## 数据口径
 
 ### 分类口径
@@ -66,6 +68,7 @@ xG 模型使用 **5 折按比赛分组的交叉验证**，Logistic Regression �
 
 - 完整中文分析报告：[`docs/analysis.md`](docs/analysis.md)
 - 连续赛季/连续世界杯专题：[`docs/continuous_comparison.md`](docs/continuous_comparison.md)
+- 面对联赛前四（强队）专题：[`docs/strong_opponents.md`](docs/strong_opponents.md)
 - 数据集与字段说明：[`data/README.md`](data/README.md)
 - 完整覆盖审计：[`data/coverage_audit.csv`](data/coverage_audit.csv)
 
@@ -83,6 +86,7 @@ xG 模型使用 **5 折按比赛分组的交叉验证**，Logistic Regression �
 | [`figures/continuous_laliga_progression.png`](figures/continuous_laliga_progression.png) | 西甲连续 4 季：推进、组织、突破与 2017/18 精确推进 |
 | [`figures/continuous_ucl.png`](figures/continuous_ucl.png) | 欧冠连续 4 季：进球、助攻、突破与推进代理 |
 | [`figures/continuous_worldcup.png`](figures/continuous_worldcup.png) | 世界杯连续 3 届：产出、xG/xA、推进与突破 |
+| [`figures/strong_opponents.png`](figures/strong_opponents.png) | 面对联赛前四：西甲 G/xG、A/xA 与欧冠强队进球/助攻占比 |
 
 ## 关键结果
 
@@ -115,6 +119,18 @@ xG 模型使用 **5 折按比赛分组的交叉验证**，Logistic Regression �
 
 完整逐季表、口径和限制见 [`docs/continuous_comparison.md`](docs/continuous_comparison.md)。
 
+### 面对联赛前四（强队拆分）
+
+- 西甲 2014/15–2017/18 4 季，强队均为该赛季最终前四，每季各 6 场球队比赛、窗口 24 场：
+  - 梅西：强队 14 球 / 12.93 xG（G/xG **1.08**）、6 助攻 / 9.26 xA（A/xA **0.65**）；全部对手为 140 球 / 118.83 xG（1.18）、55 助攻 / 62.54 xA（0.88）。
+  - C罗：强队 15 球 / 17.70 xG（G/xG **0.85**）、0 助攻 / 2.13 xA（A/xA **0.00**）；全部对手为 134 球 / 127.31 xG（1.05）、38 助攻 / 32.32 xA（1.18）。
+- 欧冠 2016/17–2017/18 两个赛季，强队为对手所属五大联赛当赛季最终前四：
+  - 梅西强队 7 球 1 助攻（占该窗口全赛事 17 球 4 助攻的 **41.2% / 25.0%**）；C罗强队 22 球 3 助攻（占 27 球 8 助攻的 **81.5% / 37.5%**）。
+  - 欧冠逐球员没有 xG/xA；2014/15–2015/16 也没有本地逐场进球/助攻表，强队行留空。
+- StatsBomb 2015/16 西甲高阶补充：梅西对前四 5 场 348.5 分钟，2 球 / 0.97 xG、0 助攻 / 0.88 xA、PrgP 54 / PrgC 34；C罗对前四 6 场 553.9 分钟，1 球 / 1.90 xG、0 助攻 / 0.13 xA、PrgP 15 / PrgC 48。
+
+完整口径、逐季表和逐场文件见 [`docs/strong_opponents.md`](docs/strong_opponents.md)。
+
 ### 分类口径（不混算）
 
 `scope_metadata.csv` 保留 15 个 scope（含 0 场的欧冠）；有球员记录的是 14 个非空 scope。`player_comparison.csv` 保留每名球员各自有数据的 scope；`player_comparison_common.csv` 只保留**两名球员在同一 scope 都有数据**的行，避免 Euro 2020、Euro 2024、Copa 2024 等单边赛事进入直接对比。联赛、世界杯、国家队其他、总体不会互相混算；`overall` 是跨类别汇总，类别合计不能重复相加。
@@ -137,6 +153,7 @@ D:\足球\.venv\Scripts\python.exe -X utf8 src\build_dataset.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\train_xg.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\analyze_players.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\build_continuous_comparison.py
+D:\足球\.venv\Scripts\python.exe -X utf8 src\build_strong_opponents.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\validate.py
 ```
 
@@ -147,6 +164,7 @@ OK: 1569 matches, 39783 shots, 4042 goals, 44665 player-match rows
 OK: scopes={'scope_laliga_2015_16': 380, ..., 'scope_champions_league': 0, ..., 'scope_overall': 1569}
 OK: selected player xG model = Logistic Regression
 OK: continuous comparison = 22 season rows, 6 windows; UCL xG/xA remains unavailable
+OK: strong opponents = 16 La Liga season rows, 4 La Liga windows, 16 UCL season rows; UCL 2014/15-2015/16 strong split unavailable
 ```
 
 （实际输出会完整打印 15 个 scope 的字典，这里中间部分用省略号表示。）
@@ -157,4 +175,4 @@ OK: continuous comparison = 22 season rows, 6 windows; UCL xG/xA remains unavail
 
 StatsBomb Open Data：<https://github.com/statsbomb/open-data>。主项目只使用公开可下载的赛事事件与阵容文件；不包含 StatsBomb 未开放的私有数据。
 
-连续生涯专题另外使用：Understat（2014/15–2017/18 西甲逐季球员 xG/xA/xGChain/xGBuildup）、WhoScored/Kaggle 球员统计（过人、传球、出场分钟）、FBref（2017/18 西甲精确 PrgP/PrgC/take-on）和 Sofascore（2014/15–2017/18 欧冠逐季球员统计、2014 世界杯基础统计）。各来源的指标定义和缺失见 [`data/README.md`](data/README.md)。
+连续生涯专题另外使用：Understat（2014/15–2017/18 西甲逐季球员 xG/xA/xGChain/xGBuildup）、WhoScored/Kaggle 球员统计（过人、传球、出场分钟）、FBref（2017/18 西甲精确 PrgP/PrgC/take-on）和 Sofascore（2014/15–2017/18 欧冠逐季球员统计、2014 世界杯基础统计）。强队专题额外使用 Understat `shot_data.csv`/`match_info.csv`（按对手分层）和欧冠 2016–2022 Kaggle Excel 的 `matches` / `goals` 工作表（仅 2016/17–2017/18 有逐场球员进球/助攻）。各来源的指标定义和缺失见 [`data/README.md`](data/README.md)。

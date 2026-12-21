@@ -6,7 +6,7 @@
 
 仓库不提交原始 JSON，只提交处理后的 CSV。`src/download_data.py` 会根据 `data/selected_matches.json` 下载原始事件和阵容文件；已有且能解析的 JSON 会跳过。
 
-连续赛季专题另外使用公开的 Understat、WhoScored/Kaggle、FBref 和 Sofascore 数据，见下面的“连续赛季专题数据”一节；这些数据与主项目的 StatsBomb 完整赛季池分开聚合，不混入 `player_scope_stats.csv`。
+连续赛季专题另外使用公开的 Understat、WhoScored/Kaggle、FBref 和 Sofascore 数据，见下面的“连续赛季专题数据”一节；强队专题另外使用 Understat 的逐场射门/比赛结果（`shot_data.csv`、`match_info.csv`）、StatsBomb 的 2015/16 西甲明细和 Kaggle 欧冠 2016–2022 的逐场 Excel 工作表。这些数据与主项目的 StatsBomb 完整赛季池分开聚合，不混入 `player_scope_stats.csv`。
 
 ## 样本选择：完整赛季/赛事优先
 
@@ -65,6 +65,12 @@
 | `processed/continuous_player_seasons.csv` | 22 | 57 | 连续专题的逐季/逐届明细：西甲 4 季、欧冠 4 季、世界杯 3 届 × 2 人 |
 | `processed/continuous_player_windows.csv` | 6 | 63 | 连续专题的窗口合计：西甲/欧冠/世界杯 × 2 人 |
 | `processed/continuous_data_availability.csv` | 3 | 9 | 三个赛事的 xG/xA、progressive、过人与来源覆盖说明 |
+| `processed/strong_opponents_laliga_seasons.csv` | 16 | 35 | 西甲 2014/15–2017/18 逐季，梅西/C罗 × 全部对手/联赛前四，G/xG/A/xA 与强队占比 |
+| `processed/strong_opponents_laliga_windows.csv` | 4 | 35 | 西甲 4 季窗口，梅西/C罗 × 全部对手/联赛前四 |
+| `processed/strong_opponents_laliga_advanced_2015_16.csv` | 4 | 67 | StatsBomb 2015/16 西甲高阶补充：推进、带球、过人、关键传球、xA |
+| `processed/strong_opponents_laliga_matches_2015_16.csv` | 11 | 36 | StatsBomb 2015/16 强队逐场明细（梅西 5 场、C罗 6 场） |
+| `processed/strong_opponents_ucl_seasons.csv` | 16 | 31 | 欧冠 2014/15–2017/18 逐季强队拆分；2014/15–2015/16 强队行留空 |
+| `processed/strong_opponents_ucl_windows.csv` | 4 | 31 | 欧冠 2016/17–2017/18 强队覆盖窗口合计 |
 
 `coverage_audit.csv` 在 `data/` 目录而不是 `processed/`，记录 80 个候选赛季/赛事的场次、预期场次、是否完整、是否纳入及原因。
 
@@ -108,6 +114,19 @@
 - 留出：**2022 世界杯 64 场 / 1,453 次射门**不参与训练，作为完整赛事留出；`shots_with_xg.csv` 的 `split` 为 `train` / `test`，`xg_source` 标记 OOF、holdout 或 StatsBomb 提供值。
 - 模型选择按 CV log loss，当前选择 Logistic Regression；`xg_best` 是选中模型在对应行的预测值，`xg_best_model` 记录模型名。
 - 训练池为 1,505 场 / 38,330 次射门；其中包含 2022 年之后的赛事，因此不是时间截断预测。详见 [`README.md`](../README.md) 和 [`results/model_selection.json`](../results/model_selection.json)。
+
+## 强队对手数据（联赛前四）
+
+“强队”定义为**对手在其所属联赛的当赛季最终前四**：按 Understat 逐场结果重算积分榜，按积分、净胜球、进球数排序；欧冠对手映射到其联赛的当季前四。西甲覆盖 2014/15–2017/18（每季每队 6 场强队比赛，4 季 24 场），欧冠强队分层覆盖 2016/17–2017/18。
+
+- `strong_opponents_laliga_seasons.csv` / `strong_opponents_ucl_seasons.csv`：逐季 2 人 × 全部对手/前四；字段包括 `tier`（`all`/`top4`）、`matches_with_shot_or_assist`（欧冠为 `matches_with_goal_or_assist`）、`strong_opponent_matches`、`share_*` 占比、`G-xG`、`A-xA` 和 `goals_per_xg` / `assists_per_xa` 及相对偏差率。
+- `strong_opponents_laliga_windows.csv` / `strong_opponents_ucl_windows.csv`：窗口合计；窗口内强队占比按窗口分子/分母重算，不是逐季占比相加。
+- `strong_opponents_laliga_advanced_2015_16.csv`：StatsBomb 2015/16 西甲高阶补充，包含 `progressive_passes`、`progressive_carries`、`dribbles_completed`/`attempted`、`key_passes`、`xa` 等；与 Understat 的 xG/xA 不跨来源相加。
+- `strong_opponents_laliga_matches_2015_16.csv`：2015/16 强队逐场 11 行（梅西 5 场、C罗 6 场）。
+- 欧冠 2014/15–2015/16 没有本地逐场球员进球/助攻表，`tier=top4` 的 G/A/xG/xA 和场次字段留空；2016/17–2017/18 的 G/A 来自 Kaggle Excel 的 `matches`、`goals` 工作表；欧冠没有逐球员 xG/xA，始终留空。
+- 西甲强队字段的 `matches_with_shot_or_assist` 来自 Understat 射门表，不是总出场/首发；欧冠的 `matches_with_goal_or_assist` 来自逐场进球/助攻表，同样不是总出场。
+
+详细口径、前四名单和逐季表见 [`docs/strong_opponents.md`](../docs/strong_opponents.md)。
 
 ## 关键字段
 
@@ -161,6 +180,7 @@ python src/build_dataset.py
 python src/train_xg.py
 python src/analyze_players.py
 python src/build_continuous_comparison.py
+python src/build_strong_opponents.py
 python src/validate.py
 ```
 
@@ -169,6 +189,9 @@ python src/validate.py
 连续专题脚本的可复现边界：`src/build_continuous_comparison.py` 读取下列本地外部原始快照，它们未提交到仓库（`.gitignore` 排除了这些路径）；克隆后可以直接使用已提交的 `data/processed/continuous_*.csv` 与图表，若要重跑脚本则需先补齐这些文件：
 
 - `data/understat_kaggle/understats/La_Liga/player.csv`
+- `data/understat_kaggle/understats/La_Liga/shot_data.csv`（强队专题按对手拆分射门/xG）
+- `data/understat_kaggle/understats/La_Liga/match_info.csv`（强队专题重算积分榜和对手）
+- `data/kaggle_datasets/cbxkgl__uefa-champions-league-2016-2022-data.zip`（强队专题读取 `matches`、`goals` 工作表）
 - `data/kaggle_datasets/suwadith__europes-top-5-league-player-stats.zip`
 - `data/kaggle_datasets/emrey3lmaz/Top5_League_Players_2017to2024_dataset.csv`
 - `data/raw/continuous/sofascore/` 下的 14 个 JSON：8 个欧冠逐季 JSON（`ucl_2014-15_*.json` 等，4 季 × 2 人）和 6 个世界杯 JSON（2014/2018/2022 × 2 人）。2018/2022 世界杯的 G/A、xG/xA、PrgP/PrgC 使用已提交的 StatsBomb 聚合表 `player_scope_stats.csv`，但对方半场成功传球仍从 Sofascore JSON 读取。
@@ -180,6 +203,7 @@ OK: 1569 matches, 39783 shots, 4042 goals, 44665 player-match rows
 OK: scopes={'scope_laliga_2015_16': 380, ..., 'scope_champions_league': 0, ..., 'scope_overall': 1569}
 OK: selected player xG model = Logistic Regression
 OK: continuous comparison = 22 season rows, 6 windows; UCL xG/xA remains unavailable
+OK: strong opponents = 16 La Liga season rows, 4 La Liga windows, 16 UCL season rows; UCL 2014/15-2015/16 strong split unavailable
 ```
 
 （实际输出会完整打印 15 个 scope 的字典，这里中间部分用省略号表示。）
