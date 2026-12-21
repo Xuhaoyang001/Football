@@ -6,7 +6,7 @@
 
 仓库不提交原始 JSON，只提交处理后的 CSV。`src/download_data.py` 会根据 `data/selected_matches.json` 下载原始事件和阵容文件；已有且能解析的 JSON 会跳过。
 
-连续赛季专题另外使用公开的 Understat、WhoScored/Kaggle、FBref 和 Sofascore 数据，见下面的“连续赛季专题数据”一节；强队专题另外使用 Understat 的逐场射门/比赛结果（`shot_data.csv`、`match_info.csv`）、StatsBomb 的 2015/16 西甲明细和 Kaggle 欧冠 2016–2022 的逐场 Excel 工作表。这些数据与主项目的 StatsBomb 完整赛季池分开聚合，不混入 `player_scope_stats.csv`。
+连续赛季专题另外使用公开的 Understat、WhoScored/Kaggle、FBref 和 Sofascore 数据，见下面的“连续赛季专题数据”一节；生涯累计专题另外使用 Understat 五大联赛球员赛季表、FBref Top 5、WhoScored、Kaggle UCL 2003–2026 和 StatsBomb/SofaScore 国家队赛事，见“生涯累计专题数据”；强队专题另外使用 Understat 的逐场射门/比赛结果（`shot_data.csv`、`match_info.csv`）、StatsBomb 的 2015/16 西甲明细和 Kaggle 欧冠 2016–2022 的逐场 Excel 工作表。这些数据与主项目的 StatsBomb 完整赛季池分开聚合，不混入 `player_scope_stats.csv`。
 
 ## 样本选择：完整赛季/赛事优先
 
@@ -71,6 +71,8 @@
 | `processed/strong_opponents_laliga_matches_2015_16.csv` | 11 | 36 | StatsBomb 2015/16 强队逐场明细（梅西 5 场、C罗 6 场） |
 | `processed/strong_opponents_ucl_seasons.csv` | 16 | 31 | 欧冠 2014/15–2017/18 逐季强队拆分；2014/15–2015/16 强队行留空 |
 | `processed/strong_opponents_ucl_windows.csv` | 4 | 31 | 欧冠 2016/17–2017/18 强队覆盖窗口合计 |
+| `processed/career_category_totals.csv` | 6 | 55 | 2014 至退出五大联赛：梅西/C罗 × 联赛/欧冠/国家队，不分年累计 |
+| `processed/career_category_coverage.csv` | 6 | 20 | 生涯累计的 xG/xA、推进、突破覆盖率与来源说明 |
 
 `coverage_audit.csv` 在 `data/` 目录而不是 `processed/`，记录 80 个候选赛季/赛事的场次、预期场次、是否完整、是否纳入及原因。
 
@@ -114,6 +116,16 @@
 - 留出：**2022 世界杯 64 场 / 1,453 次射门**不参与训练，作为完整赛事留出；`shots_with_xg.csv` 的 `split` 为 `train` / `test`，`xg_source` 标记 OOF、holdout 或 StatsBomb 提供值。
 - 模型选择按 CV log loss，当前选择 Logistic Regression；`xg_best` 是选中模型在对应行的预测值，`xg_best_model` 记录模型名。
 - 训练池为 1,505 场 / 38,330 次射门；其中包含 2022 年之后的赛事，因此不是时间截断预测。详见 [`README.md`](../README.md) 和 [`results/model_selection.json`](../results/model_selection.json)。
+
+## 生涯累计专题数据（2014 至退出五大联赛）
+
+- `career_category_totals.csv`：梅西/C罗 × 联赛、欧冠、国家队，每类一行、不再按赛季拆分；时间范围从 2014/15（国家队从 2014）到两人各自退出五大联赛。联赛合并各自实际效力过的五大联赛；欧冠合并各自然季；国家队只合并公开完整赛事。
+- `career_category_coverage.csv`：同一行的 `xg_coverage` / `xa_coverage` / `progression_coverage` / `dribbles_coverage` 和 `source_*`、`notes`，记录哪些赛季/届有数据、哪些缺失。
+- 联赛来源：Understat 提供 9 季 G/A/xG/xA/xGChain/xGBuildup；FBref 只覆盖 2017/18–2022/23 的 PrgP/PrgC 和 take-on；2014/15–2016/17 成功过人由 WhoScored 每场成功过人 × 出场数估算。联赛 PrgP/PrgC 的 90 分钟均值分母是 6 季分钟，不是 9 季。
+- 欧冠来源：Kaggle UCL 2003–2026 球员逐季/逐场表（SofaScore 口径）。累计 G/A/出场/分钟/射门/传球/关键传球/大机会/过人可用；xG/xA 与 PrgP/PrgC 无公开来源，相关字段留空；传球和关键传球只作组织生产代理。
+- 国家队来源：2018、2022 世界杯和 C罗 2020 欧洲杯用 StatsBomb（xG/xA、PrgP/PrgC 只有这些赛事有）；2014 世界杯用 SofaScore 基础统计，无 xG/xA/progressive。国家队 G/A 合计不等于全部国际比赛：未含欧洲杯 2016、美洲杯 2015/2016/2019/2021、欧国联、预选赛和友谊赛。
+- 比率口径：`G/xG = goals_in_xg_window / xg`，`A/xA = assists_in_xa_window / xa`；`goals_minus_xg`、`assists_minus_xa` 和相对偏差率只按有覆盖的同一窗口计算。国家队 2014 的进球/助攻不在 xG/xA 窗口内，因此不能用全段 G/A 去解释国家队比率。
+- 成功率与计数：`dribble_success_pct` 只在有成功 / 尝试过人数时计算（2017/18–2022/23 联赛、欧冠逐场、国家队全部届）；2014/15–2016/17 联赛只有估算成功数，不反推成功率。
 
 ## 强队对手数据（联赛前四）
 

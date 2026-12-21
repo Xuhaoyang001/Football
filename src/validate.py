@@ -93,6 +93,12 @@ def main():
     strong_ucl_windows = pd.read_csv(
         args.processed_dir / "strong_opponents_ucl_windows.csv", low_memory=False
     )
+    career_totals = pd.read_csv(
+        args.processed_dir / "career_category_totals.csv", low_memory=False
+    )
+    career_coverage = pd.read_csv(
+        args.processed_dir / "career_category_coverage.csv", low_memory=False
+    )
     scope_stats = pd.read_csv(
         args.processed_dir / "player_scope_stats.csv", low_memory=False
     )
@@ -543,6 +549,111 @@ def main():
         "UCL strong xG/xA must remain empty",
     )
 
+    require(len(career_totals) == 6, "career totals row count")
+    require(len(career_totals.columns) == 55, "career totals column count")
+    require(len(career_coverage) == 6, "career coverage row count")
+    require(
+        set(career_totals["competition"])
+        == {"League", "Champions League", "National team"},
+        "career competition categories",
+    )
+    require(
+        not career_totals.duplicated(["player", "competition"]).any(),
+        "duplicate career player/competition",
+    )
+    career_expected = {
+        ("Lionel Messi", "League"): (301, 253, 126),
+        ("Lionel Messi", "Champions League"): (77, 62, 22),
+        ("Lionel Messi", "National team"): (18, 12, 5),
+        ("Cristiano Ronaldo", "League"): (265, 234, 57),
+        ("Cristiano Ronaldo", "Champions League"): (80, 73, 19),
+        ("Cristiano Ronaldo", "National team"): (16, 11, 2),
+    }
+    for (player, competition), (matches_n, goals_n, assists_n) in career_expected.items():
+        row = career_totals[
+            career_totals["player"].eq(player)
+            & career_totals["competition"].eq(competition)
+        ]
+        require(len(row) == 1, f"career row: {player} {competition}")
+        row = row.iloc[0]
+        require(int(row["matches"]) == matches_n, f"career matches: {player} {competition}")
+        require(int(row["goals"]) == goals_n, f"career goals: {player} {competition}")
+        require(int(row["assists"]) == assists_n, f"career assists: {player} {competition}")
+    ucl_career = career_totals[career_totals["competition"].eq("Champions League")]
+    require(
+        ucl_career["xg"].isna().all() and ucl_career["xa"].isna().all(),
+        "career UCL xG/xA must remain empty",
+    )
+    require(
+        np.isfinite(
+            career_totals.loc[
+                career_totals["competition"].isin(["League", "National team"]), "xg"
+            ]
+        ).all()
+        and np.isfinite(
+            career_totals.loc[
+                career_totals["competition"].isin(["League", "National team"]), "xa"
+            ]
+        ).all(),
+        "career league/national xG/xA",
+    )
+    for _, row in career_totals[
+        career_totals["competition"].isin(["League", "National team"])
+    ].iterrows():
+        require(
+            np.isclose(
+                row["goals_per_xg"],
+                row["goals_in_xg_window"] / row["xg"],
+                equal_nan=True,
+            ),
+            "career G/xG ratio",
+        )
+        require(
+            np.isclose(
+                row["assists_per_xa"],
+                row["assists_in_xa_window"] / row["xa"],
+                equal_nan=True,
+            ),
+            "career A/xA ratio",
+        )
+        require(
+            np.isclose(
+                row["goals_minus_xg"],
+                row["goals_in_xg_window"] - row["xg"],
+            ),
+            "career G-xG",
+        )
+        require(
+            np.isclose(
+                row["assists_minus_xa"],
+                row["assists_in_xa_window"] - row["xa"],
+            ),
+            "career A-xA",
+        )
+    for _, row in career_coverage.iterrows():
+        if row["competition"] == "League":
+            require(row["xg_coverage"].startswith("9/9"), "league xG coverage")
+            require("6/9" in row["progression_coverage"], "league progression coverage")
+        if row["competition"] == "Champions League":
+            require(row["xg_coverage"].startswith("0/"), "UCL xG coverage")
+            require(row["progression_coverage"].startswith("0/"), "UCL progression coverage")
+    require(
+        "2/3" in career_coverage.loc[
+            career_coverage["player"].eq("Lionel Messi")
+            & career_coverage["competition"].eq("National team"),
+            "xg_coverage",
+        ].iloc[0],
+        "Messi national xG coverage",
+    )
+    require(
+        "3/4" in career_coverage.loc[
+            career_coverage["player"].eq("Cristiano Ronaldo")
+            & career_coverage["competition"].eq("National team"),
+            "xg_coverage",
+        ].iloc[0],
+        "Ronaldo national xG coverage",
+    )
+
     selection_metrics = json.loads((args.results_dir / "model_selection.json").read_text(encoding="utf-8"))
     require(selection_metrics["best_model"] in {"logistic", "rf", "hgb"}, "bad selected model")
     require(selection_metrics["test_matches"] == 64, "2022 World Cup holdout matches")
@@ -584,6 +695,10 @@ def main():
         f"{len(strong_laliga_windows)} La Liga windows, "
         f"{len(strong_ucl_seasons)} UCL season rows; "
         "UCL 2014/15-2015/16 strong split unavailable"
+    )
+    print(
+        f"OK: career totals = {len(career_totals)} rows, "
+        f"{len(career_totals.columns)} columns; UCL xG/xA remains unavailable"
     )
 
 

@@ -175,6 +175,10 @@
 
 > 连续专题的时间窗口是连续赛季/连续届次，但指标覆盖不连续：欧冠 4 季没有 xG/xA，世界杯 2014 没有 xG/xA 和 progressive，西甲精确 PrgP/PrgC 只有 2017/18。缺失处保留为“—”，不补零；“总 G/A”与“覆盖率”分开列出。更早的 2009/10–2013/14 有部分基础数据但没有连续 xG/xA，故本表从 2014/15 起。
 
+### 生涯累计（2014 至退出五大联赛，不分年）
+
+2026-12-21 增补：把 2014/15 起至两人各自退出五大联赛的联赛、欧冠、国家队赛事合并为累计值，不再逐年拆分。梅西联赛 253 球 / 219.9 xG（G/xG 1.15）、126 助攻 / 129.8 xA（A/xA 0.97）；C罗联赛 234 球 / 229.5 xG（G/xG 1.02）、57 助攻 / 52.2 xA（A/xA 1.09）。欧冠两人分别 77 场 62 球 22 助攻、80 场 73 球 19 助攻，但公开逐球员来源没有 xG/xA，相关比率留空。国家队只汇总公开完整赛事：2014/2018/2022 世界杯（C罗另含 2020 欧洲杯），2014 无 xG/xA，因此国家队比率仅按覆盖窗口计算；具体缺口见 [生涯累计专题](career_totals.md)。数据由 `src/build_career_totals.py` 生成。
+
 ## 六、世界杯：2018 与 2022 分开统计
 
 ### 6.1 2018 世界杯
@@ -287,6 +291,11 @@
 | [`figures/continuous_laliga_progression.png`](../figures/continuous_laliga_progression.png) | 西甲连续 4 季推进、组织与突破 |
 | [`figures/continuous_ucl.png`](../figures/continuous_ucl.png) | 欧冠连续 4 季产出、过人与推进代理 |
 | [`figures/continuous_worldcup.png`](../figures/continuous_worldcup.png) | 世界杯连续 3 届产出、xG/xA、推进与突破 |
+| [`data/processed/career_category_totals.csv`](../data/processed/career_category_totals.csv) | 2014 至退出五大联赛生涯累计（6 行、55 列） |
+| [`data/processed/career_category_coverage.csv`](../data/processed/career_category_coverage.csv) | 生涯累计指标覆盖率与来源 |
+| [`docs/career_totals.md`](career_totals.md) | 生涯累计中文专题报告 |
+| [`figures/career_totals.png`](../figures/career_totals.png) | 联赛生涯累计 G/xG、A/xA、推进与突破 |
+| [`figures/career_categories.png`](../figures/career_categories.png) | 联赛、欧冠、国家队生涯累计对比 |
 
 ![各完整赛季 / 赛事与类别 xG 对数损失：自建模型 vs StatsBomb](../figures/season_xg_comparison.png)
 
@@ -312,6 +321,7 @@ D:\足球\.venv\Scripts\python.exe -X utf8 src\build_dataset.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\train_xg.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\analyze_players.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\build_continuous_comparison.py
+D:\足球\.venv\Scripts\python.exe -X utf8 src\build_career_totals.py
 D:\足球\.venv\Scripts\python.exe -X utf8 src\validate.py
 ```
 
@@ -324,6 +334,7 @@ D:\足球\.venv\Scripts\python.exe -X utf8 src\validate.py
 - Messi/Ronaldo 共同对比表 7 个 scope、双方齐全；单边 Euro/Copa 不出现在共同表；
 - xG 预测均落在 [0,1]，2022 世界杯进球数为 169；
 - 连续专题 22 行逐季/逐届明细、6 行窗口、3 行可用性；西甲 4 季/欧冠 4 季/世界杯 3 届齐全；欧冠 xG/xA 为空而非 0；窗口 G/xG、A/xA 与覆盖赛季一致；
-- `src/validate.py` 输出 `OK: continuous comparison = 22 season rows, 6 windows; UCL xG/xA remains unavailable`。
+- 生涯累计为 6 行、55 列；梅西/C罗联赛分别为 253/234 球，欧冠 xG/xA 为空，国家队 2014 缺失已在覆盖率中记录；
+- `src/validate.py` 输出 `OK: continuous comparison = 22 season rows, 6 windows; UCL xG/xA remains unavailable` 和 `OK: career totals = 6 rows, 55 columns; UCL xG/xA remains unavailable`。
 
-数据来源：主项目为 **StatsBomb Open Data**；连续赛季专题另用 **Understat、WhoScored/Kaggle、FBref、Sofascore**。使用/转载时请按各来源要求标注；StatsBomb 数据条款见 [StatsBomb Media Pack](https://statsbomb.com/media-pack/)。
+数据来源：主项目为 **StatsBomb Open Data**；连续赛季专题另用 **Understat、WhoScored/Kaggle、FBref、Sofascore**；生涯累计专题另用 Understat、FBref、WhoScored、Kaggle UCL（SofaScore）、StatsBomb、Sofascore。使用/转载时请按各来源要求标注；StatsBomb 数据条款见 [StatsBomb Media Pack](https://statsbomb.com/media-pack/)。
