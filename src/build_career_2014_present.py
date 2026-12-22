@@ -130,6 +130,25 @@ def sum_or_none(values):
     return sum(vals) if vals else None
 
 
+def add_xg_finishing_fields(out):
+    """Add over/under-performance values using the covered xG/xA window."""
+    for observed_field, expected_field, label in [
+        ("goals_xg_window", "xg", "goals"),
+        ("assists_xa_window", "xa", "assists"),
+    ]:
+        observed = num(out.get(observed_field))
+        expected = num(out.get(expected_field))
+        if observed is None or expected is None:
+            out[f"{label}_minus_{expected_field}"] = None
+            out[f"{label}_minus_{expected_field}_per_{expected_field}"] = None
+            continue
+        difference = observed - expected
+        out[f"{label}_minus_{expected_field}"] = difference
+        out[f"{label}_minus_{expected_field}_per_{expected_field}"] = (
+            difference / expected if expected != 0 else None
+        )
+
+
 def start_year(label):
     try:
         return int(str(label)[:4])
@@ -717,6 +736,7 @@ def main():
                 "dribbles_matches": gb["dribbles_matches"],
                 "dribbles_minutes": gb["dribbles_minutes"],
             })
+            add_xg_finishing_fields(row)
             group_rows.append(row)
 
             notes = []
@@ -876,8 +896,7 @@ def main():
                 out["goals_per_xg" if metric == "xg" else "assists_per_xa"] = window / val
             else:
                 out["goals_per_xg" if metric == "xg" else "assists_per_xa"] = None
-        out["goals_minus_xg"] = (out["goals_xg_window"] - out["xg"]) if out.get("xg") is not None and out.get("goals_xg_window") is not None else None
-        out["assists_minus_xa"] = (out["assists_xa_window"] - out["xa"]) if out.get("xa") is not None and out.get("assists_xa_window") is not None else None
+        add_xg_finishing_fields(out)
         for field, denominator in [
             ("goals", "minutes"), ("assists", "minutes"), ("shots", "minutes"),
             ("key_passes", "minutes"), ("passes", "minutes"),

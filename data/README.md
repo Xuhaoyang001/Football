@@ -40,6 +40,7 @@ xG / xA 与来源窗口：
 - `xg_coverage` / `xa_coverage`、`xg_minute_coverage` / `xa_minute_coverage`：按场次或分钟计覆盖率。
 - `xg_per90`, `xa_per90`：按各自的 `xg_minutes` / `xa_minutes` 折算。
 - `goals_per_xg`, `assists_per_xa`, `goals_minus_xg`, `assists_minus_xa`：只使用 `goals_xg_window` / `assists_xa_window`，不是用全段进球/助攻除以部分覆盖的 xG/xA。
+- `goals_minus_xg_per_xg = (goals_xg_window - xg) / xg`，`assists_minus_xa_per_xa = (assists_xa_window - xa) / xa`：终结/助攻相对期望值的归一化差；覆盖窗口内分母为 0 时留空。
 
 推进与过人：
 
@@ -61,7 +62,7 @@ xG / xA 与来源窗口：
 - `tournament`, `season`, `season_id`, `first_match_date`, `last_match_date`。
 - `base_source`, `dribble_override`。
 - `event_stats_matches`：有 SofaScore 逐场统计的场次数。
-- 基础、xG/xA、推进、过人的全部计数、窗口和来源列；字段名与 `career_totals.csv` 一致，不含汇总层面才有的覆盖比率和 per-90 列。
+- 基础、xG/xA、推进、过人的全部计数、窗口和来源列；字段名与 `career_totals.csv` 一致，并包含 `goals_minus_xg`、`goals_minus_xg_per_xg`、`assists_minus_xa`、`assists_minus_xa_per_xa`；不含汇总层面才有的覆盖比率和其他 per-90 列。
 - `dribbles_completed_source`, `dribbles_attempted_source`：分别记录成功过人和尝试过人的来源；`dribbles_source` 是概括性的来源标签。
 - 2014/15 西甲两组 `dribble_override=True`，成功过人来自 WhoScored 估算，尝试过人为空。
 

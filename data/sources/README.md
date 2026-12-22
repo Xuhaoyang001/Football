@@ -20,7 +20,7 @@
 source 解释：
 
 - Understat 的 xG/xA/xGChain/xGBuildup 是模型估计值，按赛季汇总后进入总计；它们与 StatsBomb、SofaScore 的 xG 不是同一模型。
-- FBref 的 PrgC/PrgP 用于推进指标；Expected_xG/Expected_xA 虽已提取，但没有进入当前 xG/xA 来源优先级，不参与总计。
+- FBref 的 PrgC/PrgP 用于推进指标；Expected_xG/Expected_xA 虽已提取，但没有进入当前 xG/xA 来源优先级，不参与总计，仅用于 README 的模型比较。
 - StatsBomb 的 2015/16 西甲 xG/xA 在同组被 Understat 优先覆盖；当前实际使用的是该组的推进指标。
 - WhoScored 只用于 2014/15 西甲成功过人估算，不用于其他赛季或 xG/xA。
 - StatsBomb 的逐场 xG/xA 用于 2018/2022 世界杯、2024 美洲杯、2020/2024 欧洲杯等；2015/16 西甲只用于推进指标。

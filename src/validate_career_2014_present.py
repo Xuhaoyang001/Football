@@ -20,11 +20,13 @@ REQUIRED = {
     "career_group_totals.csv": [
         "player_key", "player_zh", "category", "tournament", "season",
         "matches", "minutes", "goals", "assists", "xg", "xa", "xg_source",
+        "goals_minus_xg_per_xg", "assists_minus_xa_per_xa",
         "progressive_carries", "progressive_passes", "dribbles_completed",
     ],
     "career_totals.csv": [
         "player_key", "player_zh", "scope", "category", "matches", "goals",
         "assists", "xg", "xa", "xg_coverage", "xa_coverage",
+        "goals_minus_xg_per_xg", "assists_minus_xa_per_xa",
         "goals_per90", "assists_per90", "progressive_carries", "dribbles_completed",
     ],
     "career_coverage.csv": [
@@ -171,6 +173,17 @@ def main() -> None:
             actual = total.get("assists_per_xa")
             if pd.isna(actual) or abs(float(actual) - expected) > 0.01:
                 errors.append(f"assists/xA mismatch {player_key}/{category}")
+        for observed_field, expected_field, ratio_field in [
+            ("goals_xg_window", "xg", "goals_minus_xg_per_xg"),
+            ("assists_xa_window", "xa", "assists_minus_xa_per_xa"),
+        ]:
+            observed = total.get(observed_field)
+            expected = total.get(expected_field)
+            actual = total.get(ratio_field)
+            if pd.notna(observed) and pd.notna(expected) and expected != 0:
+                expected_ratio = (float(observed) - float(expected)) / float(expected)
+                if pd.isna(actual) or abs(float(actual) - expected_ratio) > 0.01:
+                    errors.append(f"overperformance ratio mismatch {player_key}/{category}/{ratio_field}")
 
     # Source flags must accompany values; source windows must not exceed matches.
     for name, df in [("groups", groups), ("totals", totals)]:
@@ -201,6 +214,19 @@ def main() -> None:
         if pd.notna(row.get("dribbles_completed")) and pd.notna(row.get("dribbles_attempted")):
             if row["dribbles_completed"] > row["dribbles_attempted"] + 1e-9:
                 errors.append(f"dribbles completed > attempted: {row['player_key']} {row['season']}")
+        for observed_field, expected_field, ratio_field in [
+            ("goals_xg_window", "xg", "goals_minus_xg_per_xg"),
+            ("assists_xa_window", "xa", "assists_minus_xa_per_xa"),
+        ]:
+            observed = row.get(observed_field)
+            expected = row.get(expected_field)
+            actual = row.get(ratio_field)
+            if pd.notna(observed) and pd.notna(expected) and expected != 0:
+                expected_ratio = (float(observed) - float(expected)) / float(expected)
+                if pd.isna(actual) or abs(float(actual) - expected_ratio) > 0.01:
+                    errors.append(
+                        f"group overperformance ratio mismatch {row['player_key']}/{row['season']}/{ratio_field}"
+                    )
 
     # The 2014/15 LaLiga shot feed is known unusable; it must not present fake zeros.
     for _, row in groups[(groups.category == "league") &
