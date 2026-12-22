@@ -1,0 +1,17 @@
+﻿player_key,match_id,date,home,away,xg,xa,shots,goals,key_passes
+messi,7576,2018-06-15,Portugal,Spain,0.0,0.0,0,0,0
+messi,7531,2018-06-16,Argentina,Iceland,1.080985,0.322391,11,0,3
+messi,7542,2018-06-20,Portugal,Morocco,0.0,0.0,0,0,0
+messi,7545,2018-06-21,Argentina,Croatia,0.257459,0.115614,1,0,2
+messi,7557,2018-06-25,Iran,Portugal,0.0,0.0,0,0,0
+messi,7564,2018-06-26,Nigeria,Argentina,0.298544,0.20523,2,1,2
+messi,7579,2018-06-30,Uruguay,Portugal,0.0,0.0,0,0,0
+messi,7580,2018-06-30,France,Argentina,0.239962,0.345608,4,0,2
+ronaldo,7576,2018-06-15,Portugal,Spain,1.152356,0.023872,5,3,1
+ronaldo,7531,2018-06-16,Argentina,Iceland,0.0,0.0,0,0,0
+ronaldo,7542,2018-06-20,Portugal,Morocco,0.466158,0.20104,6,1,1
+ronaldo,7545,2018-06-21,Argentina,Croatia,0.0,0.0,0,0,0
+ronaldo,7557,2018-06-25,Iran,Portugal,0.947245,0.030043,5,0,1
+ronaldo,7564,2018-06-26,Nigeria,Argentina,0.0,0.0,0,0,0
+ronaldo,7579,2018-06-30,Uruguay,Portugal,0.13897,0.067651,6,0,1
+ronaldo,7580,2018-06-30,France,Argentina,0.0,0.0,0,0,0

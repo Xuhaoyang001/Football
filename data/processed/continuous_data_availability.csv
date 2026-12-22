@@ -1,4 +1,0 @@
-﻿competition,competition_zh,seasons,xg_coverage,xa_coverage,progressive_passes_coverage,dribbles_coverage,sources,notes
-La Liga,西甲,2014/15、2015/16、2016/17、2017/18,8/8 球员-赛季行,8/8 球员-赛季行,2/8 球员-赛季行,8/8 球员-赛季行,Understat + WhoScored（2017/18 另加 FBref）,完整4季有 xG/xA；推进有 Understat xGChain/xGBuildup 全窗口；精确 progressive 仅 2017/18
-UEFA Champions League,欧冠,2014/15、2015/16、2016/17、2017/18,0/8 球员-赛季行,0/8 球员-赛季行,0/8 球员-赛季行,8/8 球员-赛季行,Sofascore,有 G/A、带球、对方半场传球、关键传球；没有逐球员 xG/xA 与 progressive carries/passes
-FIFA World Cup,世界杯,2014、2018、2022,4/6 球员-赛季行,4/6 球员-赛季行,4/6 球员-赛季行,6/6 球员-赛季行,2014 Sofascore；2018/2022 StatsBomb,2014 无 xG/xA/progressive；2018/2022 有 StatsBomb xG/xA/progressive；G/A 来源随届次变化

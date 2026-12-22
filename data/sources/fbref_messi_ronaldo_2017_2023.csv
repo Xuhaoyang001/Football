@@ -1,0 +1,14 @@
+﻿player_key,player,league,season,season_start,team,pos_,Playing Time_MP,Playing Time_Starts,Playing Time_Min,Performance_Gls,Performance_Ast,Expected_xG,Expected_xA,Progression_PrgC,Progression_PrgP,Carries_Carries,Carries_PrgDist,Take-Ons_Att,Take-Ons_Succ
+messi,Lionel Messi,ESP-La Liga,1718,1717,Barcelona,FW,36,32,3000,34,12,27.1,14.4,211.0,333.0,1786.0,5980.0,257.0,185.0
+messi,Lionel Messi,ESP-La Liga,1819,1818,Barcelona,FW,34,29,2713,36,13,23.8,14.0,153.0,328.0,1709.0,5575.0,224.0,134.0
+messi,Lionel Messi,ESP-La Liga,1920,1919,Barcelona,FW,33,32,2880,25,21,19.4,14.0,220.0,323.0,1860.0,6488.0,263.0,182.0
+messi,Lionel Messi,ESP-La Liga,2021,2020,Barcelona,"FW,MF",35,33,3023,30,9,22.1,13.4,215.0,335.0,2119.0,7076.0,247.0,159.0
+messi,Lionel Messi,FRA-Ligue 1,2122,2121,Paris S-G,"FW,MF",26,24,2153,6,14,10.0,9.0,113.0,291.0,1467.0,4466.0,99.0,64.0
+messi,Lionel Messi,FRA-Ligue 1,2223,2222,Paris S-G,"FW,MF",32,32,2837,16,16,15.5,16.2,114.0,300.0,2053.0,5063.0,184.0,102.0
+ronaldo,Cristiano Ronaldo,ESP-La Liga,1718,1717,Real Madrid,FW,27,27,2285,26,5,25.2,4.9,118.0,99.0,748.0,2726.0,51.0,31.0
+ronaldo,Cristiano Ronaldo,ITA-Serie A,1819,1818,Juventus,FW,31,30,2688,21,8,22.2,3.5,145.0,130.0,1033.0,3945.0,85.0,45.0
+ronaldo,Cristiano Ronaldo,ITA-Serie A,1920,1919,Juventus,FW,33,33,2917,31,5,28.6,4.7,167.0,118.0,1220.0,4216.0,87.0,53.0
+ronaldo,Cristiano Ronaldo,ITA-Serie A,2021,2020,Juventus,FW,33,31,2802,29,2,27.7,3.2,154.0,117.0,831.0,3604.0,95.0,58.0
+ronaldo,Cristiano Ronaldo,ENG-Premier League,2122,2121,Manchester Utd,FW,30,27,2456,18,3,17.7,2.0,67.0,64.0,631.0,1744.0,32.0,20.0
+ronaldo,Cristiano Ronaldo,ITA-Serie A,2122,2121,Juventus,FW,1,0,31,0,0,0.2,0.0,1.0,2.0,7.0,23.0,1.0,1.0
+ronaldo,Cristiano Ronaldo,ENG-Premier League,2223,2222,Manchester Utd,FW,10,4,525,1,0,1.9,0.2,9.0,12.0,94.0,288.0,9.0,4.0
