@@ -4,7 +4,8 @@
 
 - 每名球员 2014 至今：梅西 **598 场**、C罗 **591 场**。
 - 按 **联赛 / 欧冠 / 世界杯 / 国家队其他比赛** 四类累计，不分赛季；另有“国家队合计”和“全部赛事”合计行。
-- 保留逐场日志、赛事-赛季分组汇总、总计、来源覆盖四张表。
+- 保留逐场日志、赛事-赛季分组汇总、总计、来源覆盖表。
+- 另含 **联赛前四（强队）** 拆分和 **关键球** 拆分；两者都提供每 90 分钟、占比与覆盖，避免只比较总数。
 - 缺少数据的字段留空，不用 0 代替；xG/xA 等合计值只具有“有覆盖场次”的含义，覆盖情况见 `xg_matches`、`xa_matches` 和 `*_coverage`。
 
 ## 核心结果
@@ -28,14 +29,62 @@ xG/xA 为覆盖场次的合计，括号内为“有该指标场次 / 总场次�
 
 百分比列只对应上面同一窗口内的进球/助攻与 xG/xA；例如梅西欧冠的比率仅基于 7 场有 xG/xA 的比赛，不代表 77 场。`—` 表示该指标没有可用来源，或分母为 0。
 
+### 面对联赛前四（强队）
+
+“强队”按两条规则判定：
+
+- **联赛**：对手是该球员所在联赛、该赛季最终排名前四的球队；
+- **欧冠**：对手是其所属五大联赛（英超、西甲、意甲、德甲、法甲）该赛季最终排名前四的球队；非五大联赛对手不纳入。
+
+国家队比赛不适用此拆分。2026/27 等尚未结束的赛季使用当前积分榜，`top4_provisional = 1` 标出；其余使用赛季最终榜。每 90 分钟的分母是该球员在对应强队子集中的出场分钟，不是全部比赛的分钟。强队 xG/xA 取 SofaScore 逐场事件统计，和主表按 Understat/StatsBomb 优先级选出的 xG/xA 是两套口径，不能相加；事件覆盖有限，括号内为“有该字段的场次 / 强队场次”，`—` 表示没有覆盖。
+
+| 球员 | 类别 | 场次 | 分钟 | 进球/90 | 助攻/90 | xG/90（覆盖） | xA/90（覆盖） | 推进带球/90（覆盖） | 关键传球/90 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 梅西 | 联赛强队 | 61 | 5,221 | 0.552 | 0.293 | 0.611（16/61） | 0.350（16/61） | 7.000（4/61） | 2.086 |
+| 梅西 | 欧冠强队 | 47 | 4,052 | 0.666 | 0.244 | 0.282（2/47） | 0.160（2/47） | —（0/47） | 2.266 |
+| C罗 | 联赛强队 | 70 | 5,942 | 0.636 | 0.076 | 0.583（11/70） | 0.078（11/70） | 0.897（7/70） | 0.803 |
+| C罗 | 欧冠强队 | 39 | 3,507 | 0.796 | 0.154 | —（0/39） | —（0/39） | —（0/39） | 1.411 |
+
+合计 217 场强队比赛。`career_strong_totals.csv` 还保留进球、助攻、xG、xA、推进带球、射门、关键传球、重大机会创造、成功过人、传球与成功率等总计及每 90 数值；`career_strong_group_totals.csv` 按赛季/赛事拆开，便于检查覆盖来自哪些赛季。当前覆盖的分布和缺口见下文“覆盖与限制”。
+
+### 关键球
+
+按每个进球发生前的比分分类，只统计梅西/C罗本人的进球，不含乌龙球和点球大战：
+
+- **扳平球**：进球前落后，进球后比分相等；
+- **反超球**：进球前平局，进球后领先；
+- **严格关键球**：扳平球 + 反超球（改变落后/平局状态，至少拿到平局或领先）；
+- **广义关键球**：进球前落后的所有进球（含没有追平的进球） + 进球前平局的进球。
+
+`关键球/90` 的分母是“可用于判定的比赛分钟”，`关键球占比` 的分母是“可判定场次中的球员进球”；两者都排除 ESPN 进球时间线缺失或对不上的场次。`评估覆盖` 列显示被用于判定的进球 / 球员总进球。`career_key_goal_totals.csv` 还提供落后时进球、平局时进球、严格与广义关键球、对应每 90 和比例。
+
+| 球员 | 类别 | 进球 | 扳平 | 反超 | 关键球 | 关键球/90 | 关键球占比 | 广义关键球 | 广义占比 | 评估覆盖（进球） |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 梅西 | 联赛 | 336 | 37 | 114 | 151 | 0.406 | 44.9% | 161 | 47.9% | 336/336 |
+| 梅西 | 欧冠 | 62 | 6 | 22 | 28 | 0.379 | 45.2% | 28 | 45.2% | 62/62 |
+| 梅西 | 世界杯 | 20 | 1 | 13 | 14 | 0.507 | 70.0% | 14 | 70.0% | 20/20 |
+| 梅西 | 国家队其他比赛 | 69 | 3 | 20 | 23 | 0.317 | 33.3% | 24 | 34.8% | 69/69 |
+| 梅西 | 国家队合计 | 89 | 4 | 33 | 37 | 0.369 | 41.6% | 38 | 42.7% | 89/89 |
+| 梅西 | 全部赛事 | 487 | 47 | 169 | 216 | 0.396 | 44.4% | 227 | 46.6% | 487/487 |
+| C罗 | 联赛 | 349 | 30 | 145 | 175 | 0.479 | 50.3% | 180 | 51.7% | 348/349 |
+| C罗 | 欧冠 | 73 | 14 | 30 | 44 | 0.551 | 60.3% | 46 | 63.0% | 73/73 |
+| C罗 | 世界杯 | 9 | 2 | 6 | 8 | 0.529 | 88.9% | 8 | 88.9% | 9/9 |
+| C罗 | 国家队其他比赛 | 90 | 8 | 36 | 44 | 0.507 | 48.9% | 45 | 50.0% | 90/90 |
+| C罗 | 国家队合计 | 99 | 10 | 42 | 52 | 0.510 | 52.5% | 53 | 53.5% | 99/99 |
+| C罗 | 全部赛事 | 521 | 54 | 217 | 271 | 0.495 | 52.1% | 279 | 53.7% | 520/521 |
+
 ## 数据文件
 
 | 文件 | 行数 | 内容 |
 |---|---:|---|
-| [data/processed/career_totals.csv](data/processed/career_totals.csv) | 12 | 球员 × 六种口径的总计与比率，适合直接看结论 |
+| [data/processed/career_totals.csv](data/processed/career_totals.csv) | 12 | 球员 × 六种口径的总计与比率，含关键球列 |
 | [data/processed/career_group_totals.csv](data/processed/career_group_totals.csv) | 97 | 球员 × 赛事 × 赛季分组，保留赛季维度，便于自行筛选 |
-| [data/processed/career_match_log.csv](data/processed/career_match_log.csv) | 1,189 | 逐场比赛日志，含对手、比分、分钟、进球、助攻及可用高阶字段 |
+| [data/processed/career_match_log.csv](data/processed/career_match_log.csv) | 1,189 | 逐场比赛日志，含对手、比分、分钟、进球、助攻、强队标记、关键球判定及可用高阶字段 |
 | [data/processed/career_coverage.csv](data/processed/career_coverage.csv) | 97 | 每个分组的来源、事件覆盖场次与缺失说明 |
+| [data/processed/career_strong_totals.csv](data/processed/career_strong_totals.csv) | 4 | 球员 × 联赛/欧冠强队的场次、分钟、总计与每 90 数值 |
+| [data/processed/career_strong_group_totals.csv](data/processed/career_strong_group_totals.csv) | 44 | 强队数据的赛季/赛事分组，便于核对覆盖 |
+| [data/processed/career_key_goal_totals.csv](data/processed/career_key_goal_totals.csv) | 12 | 球员 × 六种口径的关键球总计、每 90、占比与覆盖 |
+| [data/processed/career_key_goal_group_totals.csv](data/processed/career_key_goal_group_totals.csv) | 97 | 关键球的赛季/赛事分组，便于核对覆盖 |
 | [data/sources/](data/sources/) | 5 个 CSV | 2014+ 高阶指标源的筛选后原始提取 |
 
 字段含义见 [data/README.md](data/README.md)。`career_totals.csv` 的六种口径为：
@@ -59,6 +108,9 @@ xG/xA 为覆盖场次的合计，括号内为“有该指标场次 / 总场次�
 6. 成功过人的优先级为 **SofaScore 赛季文件 > SofaScore 事件**。2014/15 西甲事件流把过人记为 0，因此该组改用 WhoScored 的 `apps_total × dribbles_per_game` 估算，并在 `dribbles_source` 中明确标注；该组不计算过人成功率。
 7. `goals_per_xg = goals_xg_window / xg`，`assists_per_xa = assists_xa_window / xa`；`goals_minus_xg = goals_xg_window - xg`，`assists_minus_xa = assists_xa_window - xa`；两个归一化差值分别为 `goals_minus_xg_per_xg = (goals_xg_window - xg) / xg` 和 `assists_minus_xa_per_xa = (assists_xa_window - xa) / xa`。分子只取与 xG/xA 同一批有覆盖的比赛；分母为 0 时留空。`*_per90` 的分母是对应的分钟数（`xg_minutes`、`xa_minutes` 或总分钟数）；使用前先看 `*_coverage`。
 8. `scope` 字段为 `2014_present`。
+9. **强队**：`top4_scope` 为 `league` 或 `champions_league`；`is_top4_opponent` 表示对手是否属于该联赛该赛季前四（欧冠限五大联赛对手）。`top4_status` 区分 `top4`、`not_top4`、`not_big_five`、`not_applicable`。`top4_provisional` 标记用未完成赛季当前榜代替最终榜的比赛。强队每 90 的分母为 `minutes`；`xg_event_per90`、`xa_event_per90`、`progressive_carries_event_per90` 只除以各自有覆盖的分钟，字段 `xg_event_matches`、`xa_event_matches`、`progressive_event_matches` 记录覆盖场次。强队 xG/xA 不等同于主表的 xG/xA 选择。
+10. **关键球**：`key_goals = equalizing_goals + go_ahead_goals`，`key_goals_broad = goals_while_trailing + goals_while_tied`。`key_goals_per90 = key_goals / key_goal_minutes * 90`，`key_goal_share = key_goals / key_goal_evaluated_goals`；广义对应字段同理。`key_goal_status = ok` 表示时间线进球数和 SofaScore 一致且已评估；`no_goals` 表示该场球员无进球，可在时间线缺失时仍判定为 0；`goals_missing` 或缺时间线不进入分母；`timeline_goal_count_mismatch` 不进入关键球分母。点球大战的进球不计入关键球。
+11. 强队的 `top4_status` 覆盖所有 1,189 场；关键球的评估覆盖与缺口见下一节。`career_totals.csv` 中的关键球列与 `career_key_goal_totals.csv` 对应行一致。
 
 ## 覆盖与限制
 
@@ -66,26 +118,34 @@ xG/xA 为覆盖场次的合计，括号内为“有该指标场次 / 总场次�
 - **推进带球/推进传球**：联赛主要依赖 FBref 的 2017/18–2022/23 和 StatsBomb 的 2015/16，2014/15、2016/17 联赛无推进传球来源；欧冠没有可用推进来源。国家队部分主要来自 StatsBomb 覆盖的欧洲杯/美洲杯。
 - **2014/15 西甲**：SofaScore 赛季文件中射门等字段缺失，事件流的 totalShots 全是占位 0，故 `shots` 留空而不报告 0；成功过人用 WhoScored 估算。
 - **逐场日志**：少数国家队友谊赛/早年预选赛缺少 SofaScore 事件统计，逐场分钟、进球、助攻可能留空；赛事-赛季总计在存在赛季文件时仍完整。`career_coverage.csv` 的 `notes` 会标出“event stats only x/y matches”等问题。
-- **模型口径**：Understat、StatsBomb、SofaScore、FBref 使用不同的射门/助攻期望模型，数值不能直接混算；`career_totals.csv` 的 `xg_source` / `xa_source` 记录每一行实际采用的来源，详见下方“模型比较”。
+- **强队覆盖**：强队 xG/xA 使用 SofaScore 逐场事件，覆盖远低于球员总计。当前强队 xG/xA 覆盖为：梅西欧冠 2/47、梅西联赛 16/61、C罗欧冠 0/39、C罗联赛 11/70；推进带球覆盖为 0/47、4/61、0/39、7/70。0 场覆盖不是“0 次”，而是留空；强队进球、助攻、分钟、关键传球等基础字段覆盖更完整。2026/27 当前有 6 场强队比赛使用暂定积分榜，已在 `top4_provisional` 标出。
+- **关键球覆盖**：1,189 场中，`ok` 662 场、`no_goals` 512 场、`goals_missing` 14 场、`timeline_goal_count_mismatch` 1 场；14 场缺失和 1 场不匹配没有进入关键球分母。可判定进球为梅西 487/487、C罗 520/521。唯一不匹配是 C罗 2026-10-23 沙特联对 Al-Faisaly：SofaScore 记为进球，但 ESPN `keyEvents` 未列出该球员，故该场该球排除。
+- **ESPN 接口限制**：ESPN 只用于最终积分榜和进球时间线，不提供 xG/xA 模型。点球大战时 SofaScore 的比赛比分可能含点球、ESPN 使用常规/加时比分；`timeline_score_matches` 会标为 0，但这不影响按时间线判定常规/加时的扳平、反超球。
+- **模型口径**：Understat、StatsBomb、SofaScore、FBref 使用不同的射门/助攻期望模型，数值不能直接混算；`career_totals.csv` 的 `xg_source` / `xa_source` 记录每一行实际采用的来源，详见下方“模型比较”。强队表的 `xg_event` / `xa_event` 是 SofaScore 事件模型，与主表选源也不是同一套数值。
 - 数据源发布时间晚于最新比赛；当前截止日期以 `career_totals.csv` 的 `last_match_date` 为准。
 
 ## 复现
 
-需要 Python 3.12 和 `pandas`，以及本机的外部 SofaScore 原始抓取目录 `D:/足球/sofascore_data`（需要真实的 events / event_stats / seasons JSON）。该目录不在仓库内，脚本中的 `SOFA_BASE` 如移动了位置需要同步修改。
+需要 Python 3.12、`pandas`、`requests`，以及本机的外部 SofaScore 原始抓取目录 `D:/足球/sofascore_data`（需要真实的 events / event_stats / seasons JSON）。该目录不在仓库内，脚本中的 `SOFA_BASE` 如移动了位置需要同步修改。
+
+扩展脚本通过 ESPN 公开接口读取赛季积分榜和比赛进球时间线，并缓存到 `D:/足球/espn_cache`。缓存完整时不需要联网；删除缓存后重跑需要可访问 ESPN 接口。ESPN 仅用于强队排名和关键球，不参与 xG/xA 主表选源。
 
 ```powershell
 cd D:\足球\Football
 ..\.venv\Scripts\python.exe src\build_career_2014_present.py
+..\.venv\Scripts\python.exe src\build_career_extended.py
 ..\.venv\Scripts\python.exe src\validate_career_2014_present.py
+..\.venv\Scripts\python.exe src\validate_career_extended.py
 ```
 
-验证脚本会检查：2014 起的时间边界、球员/类别范围、重复键、逐场与分组场次、总计加总、覆盖比例、来源标记、xG/xA 比率和 `(G-xG)/xG`、`(A-xA)/xA` 一致率。成功输出的最后一行是 `VALIDATION PASSED`。
+验证脚本会检查：2014 起的时间边界、球员/类别范围、重复键、逐场与分组场次、总计加总、覆盖比例、来源标记、xG/xA 比率和 `(G-xG)/xG`、`(A-xA)/xA` 一致率；扩展验证还检查强队排名/标记/汇总、关键球状态/总计/每 90/占比，以及 `career_totals.csv` 与关键球表的对应关系。两个脚本成功输出的最后一行都是 `VALIDATION PASSED`。
 
 ## 数据来源与用途
 
 | 来源 | 在本数据中的用途 | 覆盖或规模 | 模型与口径 |
 |---|---|---|---|
-| [SofaScore](https://www.sofascore.com/) | 逐场比赛、赛季统计、事件；无 Understat/StatsBomb 时回退 xG/xA | 1,189 场；赛季文件和逐场事件统计 | 赛季文件优先，事件统计用于补充；xG/xA 并非每季都有 |
+| [SofaScore](https://www.sofascore.com/) | 逐场比赛、赛季统计、事件；无 Understat/StatsBomb 时回退 xG/xA；强队事件 xG/xA/推进 | 1,189 场；赛季文件和逐场事件统计 | 赛季文件优先，事件统计用于补充；xG/xA 并非每季都有 |
+| [ESPN](https://www.espn.com/soccer/) | 赛季最终积分榜、比赛进球时间线（`keyEvents`） | 2014–2026 各赛季积分榜；1,189 场匹配比赛的时间线 | 公开 API；只用于强队判定和关键球，不提供 xG/xA |
 | [Understat](https://understat.com/) | 联赛 xG/xA 主来源；xGChain、xGBuildup | 19 个球员-赛季（2014/15–2022/23 五大联赛） | Understat 自有射门期望模型 |
 | [StatsBomb](https://statsbomb.com/) / [Open Data](https://github.com/statsbomb/open-data) | xG/xA 主来源之一；推进带球和推进传球 | 103 条逐场记录（2015/16 西甲、2018/2022 世界杯、欧洲杯、美洲杯等） | StatsBomb 事件模型 |
 | [FBref](https://fbref.com/) | 联赛 PrgC、PrgP、带球尝试/成功 | 13 个球员-赛季（2017/18–2022/23） | 提供 Expected xG/xA，但仅用于下方模型比较，不进入主表 xG/xA 选择 |
@@ -104,4 +164,4 @@ xG/xA 主表的来源优先级为 **Understat > StatsBomb > SofaScore 赛季文�
 | 2022 世界杯，梅西（7 场） | StatsBomb vs SofaScore | 6.03 | 6.62 | -8.9% | 2.45 | 1.89 | +29.6% |
 | 2022/23 法甲，梅西（32 场） | Understat vs SofaScore | 17.66 | 15.49 | +14.0% | 15.24 | 16.23 | -6.1% |
 
-比较样本只取各方都有值的赛事/赛季；FBref 的 Expected xG/xA 在源文件里保留 1 位小数。不同来源的射门、点球、助攻判定和模型版本不完全一致，因此主表按优先级只选一个来源，既不会把多来源 xG 相加，也不会用某来源的比例去换算另一来源。
+比较样本只取各方都有值的赛事/赛季；FBref 的 Expected xG/xA 在源文件里保留 1 位小数。不同来源的射门、点球、助攻判定和模型版本不完全一致，因此主表按优先级只选一个来源，既不会把多来源 xG 相加，也不会用某来源的比例去换算另一来源。强队表的 `xg_event` / `xa_event` 只采用 SofaScore 事件模型，用于强队拆分，不与上表其他来源混算；关键球只使用进球时间线，不涉及 xG 模型。

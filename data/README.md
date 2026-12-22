@@ -6,10 +6,14 @@
 
 | 文件 | 行数 | 粒度 |
 |---|---:|---|
-| `processed/career_totals.csv` | 12 | 球员 × 六种口径（联赛、欧冠、世界杯、国家队其他比赛、国家队合计、全部赛事） |
+| `processed/career_totals.csv` | 12 | 球员 × 六种口径（联赛、欧冠、世界杯、国家队其他比赛、国家队合计、全部赛事），含关键球列 |
 | `processed/career_group_totals.csv` | 97 | 球员 × 赛事 × 赛季 |
-| `processed/career_match_log.csv` | 1,189 | 球员 × 比赛 |
+| `processed/career_match_log.csv` | 1,189 | 球员 × 比赛，含强队标记和关键球判定 |
 | `processed/career_coverage.csv` | 97 | 球员 × 赛事 × 赛季的来源与覆盖审计 |
+| `processed/career_strong_totals.csv` | 4 | 球员 × 联赛/欧冠强队 |
+| `processed/career_strong_group_totals.csv` | 44 | 球员 × 强队口径 × 赛事/赛季 |
+| `processed/career_key_goal_totals.csv` | 12 | 球员 × 六种口径的关键球 |
+| `processed/career_key_goal_group_totals.csv` | 97 | 球员 × 赛事 × 赛季的关键球 |
 | `sources/*.csv` | 5 个文件 | 进入构建脚本的 2014+ 指标源筛选结果 |
 
 CSV 使用 UTF-8 with BOM；空单元格表示缺少数据，不是 0。`match_id` 和 `season_id` 是 SofaScore 的原始 ID。
@@ -55,6 +59,13 @@ xG / xA 与来源窗口：
 - `pass_accuracy = passes_completed / passes`。
 - `dribble_success_rate = dribbles_completed / dribbles_attempted`；没有尝试数时为空的场次，不反推尝试数。
 
+关键球（与 `career_key_goal_totals.csv` 对应行一致）：
+
+- `key_goal_evaluated_matches`, `key_goal_evaluated_goals`, `key_goal_minutes`：可用于判定的场次、进球和分钟。
+- `key_goal_matches`：至少有一个严格关键球的场次；`key_goal_coverage_matches` / `key_goal_coverage_goals` / `key_goal_minutes_coverage`：可判定场次、进球、分钟占总量的比例。
+- `key_goals`, `equalizing_goals`, `go_ahead_goals`, `key_goals_broad`, `goals_while_trailing`, `goals_while_tied`。
+- `key_goal_evaluated_goals`, `key_goal_minutes`, `key_goals_per90`, `key_goal_share`, `key_goals_broad_per90`, `key_goal_share_broad`。
+
 ## career_group_totals.csv
 
 粒度是“球员 × 赛事 × 赛季”。包含以下额外字段：
@@ -66,6 +77,27 @@ xG / xA 与来源窗口：
 - `dribbles_completed_source`, `dribbles_attempted_source`：分别记录成功过人和尝试过人的来源；`dribbles_source` 是概括性的来源标签。
 - 2014/15 西甲两组 `dribble_override=True`，成功过人来自 WhoScored 估算，尝试过人为空。
 
+## career_strong_totals.csv / career_strong_group_totals.csv
+
+- `scope` 为 `2014_present_top4`；`category` 仍是原始类别（仅 `league` 或 `champions_league`），`strong_scope` 标识强队口径。
+- `strong_scope` / `opponent_definition`：联赛前四或欧冠五大联赛前四的判定说明。
+- `matches`, `minutes`, `goals`, `assists`, `shots`, `key_passes`, `passes`, `passes_completed`, `big_chances_created`, `dribbles_completed`, `dribbles_attempted`。
+- `xg_event`, `xa_event`, `progressive_carries_event`：来自 SofaScore 逐场事件，不是 `career_totals.csv` 的 xG/xA 主来源。
+- `xg_event_matches`, `xg_event_minutes`, `xa_event_matches`, `xa_event_minutes`, `progressive_carries_event_matches`, `progressive_carries_event_minutes`：各自的覆盖窗口。
+- `goals_per90`, `assists_per90`, `shots_per90`, `key_passes_per90`, `passes_per90`, `passes_completed_per90`, `big_chances_created_per90`, `dribbles_completed_per90`, `dribbles_attempted_per90`, `xg_event_per90`, `xa_event_per90`, `progressive_carries_event_per90`。
+- `pass_accuracy`, `dribble_success_rate`, `xg_event_coverage`, `xa_event_coverage`, `progressive_carries_event_coverage`, `minutes_coverage`。
+- 分组文件额外带 `season`, `tournament`, `season_id`；当前 44 行。逐场的 `top4_provisional` 标识是否使用未完成赛季的当前积分榜。
+
+## career_key_goal_totals.csv / career_key_goal_group_totals.csv
+
+- `category`：六种口径；`category_zh` 为中文名。
+- `key_goal_evaluated_matches`, `key_goal_evaluated_goals`, `key_goal_minutes`：进入判定的场次、进球和分钟。
+- `key_goals` = `equalizing_goals` + `go_ahead_goals`；`key_goals_broad` = `goals_while_trailing` + `goals_while_tied`。
+- `key_goal_matches`：有严格关键球的场次；`key_goal_coverage_matches` / `key_goal_coverage_goals` / `key_goal_minutes_coverage`：可判定场次、进球、分钟占总量的比例。
+- `key_goals_per90`, `equalizing_goals_per90`, `go_ahead_goals_per90`, `key_goals_broad_per90`, `goals_while_trailing_per90`, `goals_while_tied_per90`；每分钟按 `key_goal_minutes`。
+- `key_goal_share`, `key_goal_share_broad`：严格/广义关键球占可判定进球的比例。
+- 分组文件额外带 `season`, `tournament`, `season_id`；当前 97 行。
+
 ## career_match_log.csv
 
 逐场数据（SofaScore）：
@@ -74,6 +106,9 @@ xG / xA 与来源窗口：
 - 比赛信息：`team`, `opponent`, `home_away`（`H`/`A`）, `score`, `result`（`W`/`D`/`L`）, `status_description`。
 - 表现：`minutes`, `rating`, `goals`, `assists`, `shots`, `key_passes`, `passes`, `passes_completed`, `big_chances_created`, `dribbles_completed`, `dribbles_attempted`。
 - 逐场高阶：`xg_event`, `xa_event`, `progressive_carries_event`。这些是 SofaScore 事件字段；赛季级 xG/xA（如 Understat、StatsBomb）只进入分组/总计，不倒推分配到逐场。
+- 强队判定：`opponent_league`, `opponent_league_rank`, `is_top4_opponent`, `top4_scope`, `top4_status`, `top4_provisional`。`top4_status` 取 `top4` / `not_top4` / `not_big_five` / `not_applicable`。
+- 关键球判定：`key_goal_status`, `espn_event_id`, `espn_score`, `timeline_player_goals`, `key_goals`, `equalizing_goals`, `go_ahead_goals`, `key_goals_broad`, `goals_while_trailing`, `goals_while_tied`, `key_goal_evaluated`, `timeline_score_matches`。`key_goal_status` 取 `ok` / `no_goals` / `goals_missing` / `timeline_goal_count_mismatch`；`key_goal_evaluated=1` 才进入关键球汇总。
+- `timeline_score_matches=0` 表示 ESPN 时间线比分和 SofaScore 的最终比分不一致；点球大战时 SofaScore 可能把点球计入比分，而 ESPN 使用常规/加时比分。
 - 缺少 SofaScore 逐场事件的少数国家队比赛，逐场字段留空；赛事-赛季总计在有赛季文件时仍使用赛季文件。
 
 ## career_coverage.csv
@@ -94,3 +129,5 @@ xG / xA 与来源窗口：
 - `whoscored_messi_ronaldo_2014_2019.csv`：10 行，含 2014/15 西甲成功过人估算依据。
 
 这些文件只保留进入本项目 2014+ 口径的球员与赛事；原始 SofaScore JSON 不在仓库内，默认位于 `D:/足球/sofascore_data`。
+
+强队排名和关键球时间线来自 ESPN 公开接口，缓存默认位于 `D:/足球/espn_cache`，不在仓库内；ESPN 不提供 xG/xA 模型。关键球缺口的逐场原因见 `career_match_log.csv` 的 `key_goal_status`。
