@@ -8,7 +8,7 @@
 - 另含 **联赛前四（强队）** 拆分和 **关键球** 拆分；两者都提供每 90 分钟、占比与覆盖，避免只比较总数。
 - 缺少数据的字段留空，不用 0 代替；xG/xA 等合计值只具有“有覆盖场次”的含义，覆盖情况见 `xg_matches`、`xa_matches` 和 `*_coverage`。
 
-仓库还包含一个独立的 **StatsBomb 完整赛事 xG 射门模型**：使用 1,569 场比赛、39,783 次射门建模与评估，输出模型指标、逐射门预测和图表。它不改变本页球员汇总表的供应商 xG/xA 选源，方法与结果见下文 [xG 射门模型与结果数据](#xg-射门模型与结果数据)。
+仓库还包含两套独立的 **xG 射门模型**：**扩展跨来源模型**覆盖 5 大联赛 47 个完整赛季与 6 个完整国家队赛事（2018、2022 世界杯及 2020、2024 欧洲杯、2024 美洲杯、2023 非洲杯），使用 434,122 次非乌龙射门；**原始 StatsBomb 基准模型**保留 10 个完整赛事、39,783 次射门的评估。两套模型均不改变本页球员汇总表的供应商 xG/xA 选源，覆盖、来源、模型比较与结果文件见下文 [xG 射门模型与结果数据](#xg-射门模型与结果数据)。
 
 ## 核心结果
 
@@ -144,7 +144,7 @@ xG/xA 为覆盖场次的合计，括号内为“有该指标场次 / 总场次�
 
 ## 复现
 
-需要 Python 3.12、`pandas`、`requests`，以及本机的外部 SofaScore 原始抓取目录 `D:/足球/sofascore_data`（需要真实的 events / event_stats / seasons JSON）。该目录不在仓库内，脚本中的 `SOFA_BASE` 如移动了位置需要同步修改。
+需要 Python 3.12、`pandas`、`requests`，以及本机的外部 SofaScore 原始抓取目录 `D:/足球/sofascore_data`（需要真实的 events / event_stats / seasons JSON）。该目录不在仓库内，脚本中的 `SOFA_BASE` 如移动了位置需要同步修改。xG 模型还需要 `numpy`、`scikit-learn`、`matplotlib` 和 `curl_cffi`（仅下载 StatsBomb 数据时使用）。
 
 扩展脚本通过 ESPN 公开接口读取赛季积分榜和比赛进球时间线，并缓存到 `D:/足球/espn_cache`。缓存完整时不需要联网；删除缓存后重跑需要可访问 ESPN 接口。ESPN 仅用于强队排名和关键球，不参与 xG/xA 主表选源。
 
@@ -162,7 +162,16 @@ cd D:\足球\Football
 
 四源清洗表的构建只读取仓库中的提取文件与本机保存的 SofaScore 赛季 JSON，不依赖在线接口。验证脚本检查 2014 年边界、玩家标识、赛季/起始年、重复键、manifest 行数、SofaScore 缓存去重行数，并把清洗表中数值与 `career_group_totals.csv` 的 77 个重叠球员-赛事-赛季组进行交叉核对（空值不参与比较）。
 
-独立的 xG 射门模型使用另一套命令，原始事件数据不进入 Git；默认路径与下文“xG 射门模型与结果数据”一致。
+扩展跨来源 xG 模型和原始 StatsBomb 基准模型各用一套命令；原始事件、联赛源快照不进入 Git，默认路径与下文“xG 射门模型与结果数据”一致。
+
+```powershell
+..\.venv\Scripts\python.exe src\download_extended_xg.py
+..\.venv\Scripts\python.exe src\build_extended_xg_dataset.py
+..\.venv\Scripts\python.exe src\train_extended_xg.py --rf-trees 300
+..\.venv\Scripts\python.exe src\validate_extended_xg.py
+```
+
+原始 StatsBomb 10 赛事基准模型：
 
 ```powershell
 ..\.venv\Scripts\python.exe src\download_data.py
@@ -199,69 +208,110 @@ xG/xA 主表的来源优先级为 **Understat > StatsBomb > SofaScore 赛季文�
 
 ## xG 射门模型与结果数据
 
-这是一个基于 StatsBomb Open Data 的独立赛事级 xG 模型：输入一次射门的位置、防守人、门将和射门方式等特征，估计该次射门转化为进球的概率。模型结果用于本节的评估与逐射门预测，**不替换也不改变上面球员生涯表中的 xG/xA**；主表仍按 Understat、StatsBomb、SofaScore 的选源优先级取值。
+这里有两套彼此独立的射门 xG 研究：**扩展跨来源模型**（下文主模型）和保留的 **原始 StatsBomb 基准模型**。两者都用单次射门的位置、身体部位和比赛情形等特征估计进球概率，结果只用于本节及 `results/xg_extended/`、`results/` 中的评估，**不替换、也不改写上面梅西/C罗汇总表里的供应商 xG/xA**；球员主表仍按 Understat、StatsBomb、SofaScore 的选源优先级取值。
 
-### 数据范围
+| 项目 | 扩展跨来源模型 | 原始 StatsBomb 基准模型 |
+|---|---|---|
+| 样本 | 5 大联赛 47 个完整赛季 + 6 个完整国家队赛事，共 53 个赛季/赛事 | StatsBomb Open Data 的 10 个完整男子成年赛事 |
+| 比赛 / 射门 / 进球 | 17,259 场 / 434,122 射 / 46,437 球 | 1,569 场 / 39,783 射 / 4,042 球 |
+| 特征 | 两套源共同可得的 5 个：距离、角度、横向位置、身体部位、比赛情形 | StatsBomb 的 20 个特征（含定格帧中的防守人、门将等信息） |
+| 训练 / 测试划分 | 按 `provider + match_id` 分组 5 折；2022 世界杯整届留出 | 按 `match_id` 分组 5 折；2022 世界杯整届留出 |
+| 选中模型 | 直方梯度提升（HistGradientBoosting） | 逻辑回归（Logistic Regression） |
+| 评估入口 | `results/xg_extended/extended_model_metrics.csv` | `results/model_metrics.csv` |
 
-样本来自 10 个完整男子成年赛事，共 **1,569 场、39,783 次射门、4,042 个进球**：
+### 扩展跨来源样本：范围与完整性
 
-| 赛季 / 赛事 | 比赛 | 射门 | 进球 | 本项目模型 log loss | StatsBomb xG log loss |
-|---|---:|---:|---:|---:|---:|
-| 2015/16 西甲 | 380 | 9,168 | 1,014 | 0.2565 | 0.2593 |
-| 2015/16 英超 | 380 | 9,908 | 988 | 0.2499 | 0.2550 |
-| 2015/16 意甲 | 380 | 9,998 | 951 | 0.2297 | 0.2337 |
-| 2021/22 印度超级联赛 | 115 | 3,087 | 341 | 0.2785 | 0.2927 |
-| 2018 世界杯 | 64 | 1,667 | 157 | 0.2394 | 0.2428 |
-| 2022 世界杯（留出测试） | 64 | 1,453 | 169 | 0.2635 | 0.2715 |
-| 2020 欧洲杯 | 51 | 1,251 | 131 | 0.2660 | 0.2590 |
-| 2024 欧洲杯 | 51 | 1,316 | 107 | 0.2244 | 0.2282 |
-| 2024 美洲杯 | 32 | 751 | 69 | 0.2495 | 0.2474 |
-| 2023 非洲杯 | 52 | 1,184 | 115 | 0.2352 | 0.2485 |
-| **合计** | **1,569** | **39,783** | **4,042** | — | — |
+联赛部分使用 Understat 的 **47 个完整赛季**：英超、西甲、意甲、德甲各 2014/15–2023/24（各 10 季，德甲每季 306 场、其余每季 380 场），法甲 2014/15–2020/21（7 季，完整 380 场赛季）。原始表有 **16,945 场、427,889 次射门、45,689 个非乌龙进球和 1,389 个乌龙球**；乌龙球保留在原始表供审计，但不能当作可建模射门，因此建模时排除，得到 **426,500 次、45,689 个进球**。法甲 2019/20 是官方缩短赛季（279 场），在覆盖表里标为 `official_shortened_season=1`；法甲 2018/19 与意甲 2019/20 各缺 1 场，由第二份 Understat 快照补回。逐季场次、射门、实际进球、供应商 xG 合计、快照和完整性见 [`results/xg_extended/extended_league_coverage.csv`](results/xg_extended/extended_league_coverage.csv)。
 
-表中除 2022 世界杯外，模型 log loss 都是训练池的 5 折交叉验证 out-of-fold 预测；2022 世界杯是完全留出测试。StatsBomb xG 是外部供应商基线，不是本项目训练出的模型。分类汇总为：联赛（完整赛季）32,161 次射门，模型 0.2482 / StatsBomb 0.2532；世界杯（2018+2022）3,120 次，0.2506 / 0.2562；国家队其他比赛 4,502 次，0.2430 / 0.2453；全部数据总体 39,783 次，0.2478 / 0.2525。14 个明细与汇总范围中，本项目模型的 log loss 有 12 个更低，例外是 2020 欧洲杯和 2024 美洲杯；完整数字见 [`results/model_metrics_by_scope.csv`](results/model_metrics_by_scope.csv)。
+国家队部分只纳入 **6 个覆盖完整的男子成年赛事**，共 **314 场、7,622 次射门、748 个进球**：
 
-### 训练与验证设计
+| 赛事 | 赛季 | 场次 | 射门 | 进球 |
+|---|---|---:|---:|---:|
+| 世界杯 | 2018 | 64 | 1,667 | 157 |
+| 世界杯 | 2022（留出） | 64 | 1,453 | 169 |
+| 欧洲杯 | 2020 | 51 | 1,251 | 131 |
+| 欧洲杯 | 2024 | 51 | 1,316 | 107 |
+| 美洲杯 | 2024 | 32 | 751 | 69 |
+| 非洲杯 | 2023 | 52 | 1,184 | 115 |
+| **合计** | **6 个赛事** | **314** | **7,622** | **748** |
 
-- **训练池**：`data/model/selected_matches.json` 中除 2022 世界杯外的全部完整赛事，共 1,505 场、38,330 次射门。
-- **留出测试**：2022 世界杯完整 64 场、1,453 次射门，不参与模型拟合或选模。它是“整届赛事留出”，不是随机射门切分；训练池也包含 2024 欧洲杯等晚于 2022 年的赛事，因此不能称作严格按时间向前的外推测试。
-- **交叉验证**：训练池按 `match_id` 分组做 5 折 `GroupKFold`，同一场比赛的所有射门只出现在同一折，避免同场射门同时进入训练和验证。
-- **比较的模型**：逻辑回归、随机森林、直方梯度提升、先验进球率基准；另外报告 StatsBomb 供应商 xG。模型选择的唯一标准是训练池 5 折 CV 的平均 log loss 最低，选中 **逻辑回归（Logistic Regression）**。
-- **特征**：共 20 个，包括射门距离、角度、横向位置，定格帧中的防守人/队友/门将位置与数量，受压、一脚射门、折射、单刀、争顶、空门、带球后射门等标志，以及射门类型、身体部位和技术动作（`shot_type`、`body_part`、`technique`）。完整特征名、预处理和超参数见 `src/train_xg.py` 与 `results/model_selection.json`。
-- **逐射门预测口径**：训练池中的每场使用未见过该场的 out-of-fold 预测，2022 世界杯使用留出模型预测；因此汇总预测没有让某场比赛的模型在拟合时看过本场。`data/model/processed/shots_with_xg.csv` 同时保存所有候选模型的逐射门预测和最终采用的 `xg_best`。
-- **指标**：log loss、Brier 分数和 ECE 越低越好，AUC 越高越好。`results/test_metric_confidence_intervals.csv` 给出留出集 2,000 次 bootstrap 的 95% 区间；列出的区间有重叠，不能把测试集上的小差距当成已证明的显著优势。
+StatsBomb 目录中的 1958、1962、1970、1974、1986、1990 世界杯仅有 2、1、6、6、3、1 场比赛，覆盖不完整；下载脚本按“目录应有场次 vs 实际比赛数”识别并跳过，建模表再次要求 `edition_complete=1`，**不会把这些残缺样本计入任何指标**。各届世界杯和其余国家队赛事的覆盖见 [`extended_world_cup_coverage.csv`](results/xg_extended/extended_world_cup_coverage.csv) 与 [`extended_national_team_other_coverage.csv`](results/xg_extended/extended_national_team_other_coverage.csv)。
 
-### 模型比较
+两套源合并后的可建模总表是：**17,259 场、434,122 次非乌龙射门、46,437 个进球、53 个完整赛季/赛事**（47 个联赛赛季 + 2 届世界杯 + 4 个其他国家队杯赛）。这里的“最新”指当前公开源中可核验的最新完整样本：联赛覆盖到 2023/24；StatsBomb Open Data 目录中的完整男子成年国家队赛事覆盖到 2022 世界杯、2020/2024 欧洲杯、2024 美洲杯和 2023 非洲杯。Understat 站点目前只返回“We will come back soon”占位页，因此没有用不完整或无法核验的 2024/25 起联赛数据充数；StatsBomb 目录也没有 2026 世界杯的完整赛事。
+
+### 训练、验证与模型比较
+
+扩展模型的训练池是除 2022 世界杯之外的 **432,669 次射门、46,268 个进球、17,195 场、52 个赛季/赛事**；2022 世界杯 **64 场、1,453 次射门、169 个进球**整届留出，不参与拟合、特征工程拟合或选模。训练池按 `provider + match_id` 分组（`match_group`）做 5 折 `GroupKFold`：同一场比赛全部射门只在同一折；不同供应商的同名 `match_id` 也不会混进同一组。训练池每场使用未见该场的 out-of-fold 预测，留出集使用最终模型预测；`xg_source` 区分 `training_pool_oof` 与 `2022_world_cup_holdout`。
+
+候选模型为逻辑回归、随机森林、直方梯度提升和先验进球率基准，模型选择的唯一标准是训练池 5 折 CV log loss 最低，选中 **直方梯度提升**。另报告**供应商 xG**：联赛用 Understat 原值、国际赛用 StatsBomb 原值。它不是本项目训练的单一模型，且拥有更丰富的专有特征，因此是“外部参考基线”，不是等特征、等预算的对照。供应商数值不作训练标签，也不把两家的 xG 混成一个模型。
 
 | 模型 | CV log loss | CV Brier | CV AUC | CV ECE | 2022 世界杯 log loss | Brier | AUC | ECE |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **逻辑回归（选中）** | **0.2472** | 0.0702 | 0.8314 | 0.0047 | **0.2635** | 0.0764 | 0.8479 | 0.0164 |
-| 随机森林 | 0.2493 | 0.0708 | 0.8288 | 0.0067 | 0.2683 | 0.0767 | 0.8316 | 0.0140 |
-| 直方梯度提升 | 0.2503 | 0.0709 | 0.8277 | 0.0091 | 0.2657 | 0.0763 | 0.8382 | 0.0304 |
-| 先验进球率基准 | 0.3275 | 0.0909 | 0.4818 | 0.0073 | 0.3607 | 0.1030 | 0.5000 | 0.0153 |
-| StatsBomb xG（外部基线） | — | — | — | — | 0.2715 | 0.0781 | 0.8299 | 0.0131 |
+| 逻辑回归 | 0.2935 | 0.0826 | 0.7544 | 0.0141 | 0.3008 | 0.0867 | 0.7975 | 0.0303 |
+| 随机森林 | 0.2776 | 0.0790 | 0.7882 | 0.0012 | 0.2956 | 0.0852 | 0.7830 | 0.0062 |
+| **直方梯度提升（选中）** | **0.2755** | 0.0786 | 0.7936 | 0.0011 | 0.2938 | 0.0845 | 0.7854 | 0.0085 |
+| 先验进球率基准 | 0.3401 | 0.0955 | 0.4978 | 0.0000 | 0.3600 | 0.1029 | 0.5000 | 0.0094 |
+| 供应商 xG（外部参考） | 0.2548 | 0.0721 | 0.8270 | 0.0057 | 0.2715 | 0.0781 | 0.8299 | 0.0131 |
 
-在本留出测试集上，选中的逻辑回归 log loss 为 0.2635、Brier 为 0.0764、AUC 为 0.8479；StatsBomb 外部 xG 分别为 0.2715、0.0781、0.8299。即该项目模型的 log loss、Brier 和 AUC 略好，但 ECE 更高（0.0164 对 0.0131）。两者 log loss 的 bootstrap 95% 区间分别为 0.2323–0.2930 和 0.2398–0.3029，相互重叠；在 2020 欧洲杯和 2024 美洲杯上，供应商 xG 的 log loss 也更低。这里只能表述为“在本样本与本次切分下的比较”，不能外推成模型普遍优于供应商。
+指标越低越好（log loss、Brier、ECE），AUC 越高越好。在 2022 世界杯留出集上，直方梯度提升的 log loss 为 0.2938、Brier 为 0.0845、AUC 为 0.7854；供应商 xG 分别为 0.2715、0.0781、0.8299。**供应商 xG 在这个留出集上的 log loss、Brier 和 AUC 都更好，只有 ECE 略高**（供应商 0.0131，模型 0.0085）。两者的留出 log loss bootstrap 95% 区间分别为 0.2620–0.3250 和 0.2390–0.3032，区间有重叠，不能把这组差距表述为普遍优越或已证明显著。与原始 StatsBomb 基准相比，扩展模型只使用跨源共有的 5 个粗粒度特征，供应商模型使用更多信息，因此扩展模型中供应商基线领先；原始基准使用 StatsBomb 20 个更丰富的特征，结果是另一种约束下的比较，两者不能直接当作同特征“升级/退步”。
 
-模型在留出集上的排列重要性（log loss 下降量）前五项是：射门距离 0.0845、门将横向位置 `ff_gk_x` 0.0208、身体部位 0.0164、射门角度 0.0156、射门类型 0.0117；它是相关性解释，不是因果效应。排列重要性、校准曲线与比较图均以 2022 世界杯留出集为依据。
+分范围的 log loss / Brier 如下；每个数字都来自对应范围自己的行，不把不同供应商当作同一模型相加：
 
-### 结果文件
+| 范围 | 射门 | 进球 | 模型 log loss | 供应商 log loss | 模型 Brier | 供应商 Brier |
+|---|---:|---:|---:|---:|---:|---:|
+| 训练池总体（5 折 OOF） | 432,669 | 46,268 | 0.2755 | 0.2548 | 0.0786 | 0.0721 |
+| 联赛（5 联赛全部完整赛季） | 426,500 | 45,689 | 0.2757 | 0.2549 | 0.0786 | 0.0722 |
+| 世界杯（2018；2022 之外） | 1,667 | 157 | 0.2562 | 0.2428 | 0.0710 | 0.0660 |
+| 国家队其他赛事 | 4,502 | 422 | 0.2671 | 0.2453 | 0.0745 | 0.0686 |
+| 2022 世界杯（完全留出） | 1,453 | 169 | 0.2938 | 0.2715 | 0.0845 | 0.0781 |
+
+供应商 xG 按来源分别评估：Understat 的 426,500 射 log loss 0.2549、Brier 0.0722；StatsBomb 的 7,622 射 log loss 0.2497、Brier 0.0698。更细的分联赛/分赛事以及 ECE、AUC 见 [`extended_model_metrics_by_scope.csv`](results/xg_extended/extended_model_metrics_by_scope.csv)、[`extended_model_metrics_by_edition.csv`](results/xg_extended/extended_model_metrics_by_edition.csv) 和 [`extended_provider_metrics_by_source.csv`](results/xg_extended/extended_provider_metrics_by_source.csv)。
+
+在 2022 世界杯留出集上，直方梯度提升的排列重要性（log loss 下降量）依次为：射门距离 0.0874、比赛情形 0.0219、身体部位 0.0146、横向位置绝对值 0.0105、射门角度 0.0007。距离的贡献最大；在模型已有距离和横向位置时，角度与其他特征相关，单独置换后的增量很小，这不等于角度在足球意义上不重要。排列重要性只是相关性解释，不是因果效应；校准分箱、bootstrap 区间和四张图均由 2022 世界杯留出集生成。
+
+### 扩展模型输出文件
 
 | 文件 | 内容 |
 |---|---|
-| [`results/model_metrics.csv`](results/model_metrics.csv) | 各模型整体 CV 与 2022 世界杯留出指标、模型说明 |
-| [`results/model_selection.json`](results/model_selection.json) | 选中模型、评估设计、样本量、20 个特征名 |
-| [`results/model_metrics_by_scope.csv`](results/model_metrics_by_scope.csv) | 10 个赛事及联赛/世界杯/国家队其他/总体的模型与供应商 xG 指标 |
-| [`results/test_predictions.csv`](results/test_predictions.csv) | 2022 世界杯 1,453 次射门的实际进球、StatsBomb xG、四个本项目模型的预测 |
-| [`results/test_metric_confidence_intervals.csv`](results/test_metric_confidence_intervals.csv) | 留出集 log loss、Brier 的 bootstrap 95% 区间 |
-| [`results/calibration.csv`](results/calibration.csv) | 测试集预测概率分箱与实际进球率的校准表 |
-| [`results/feature_importance.csv`](results/feature_importance.csv) | 20 个特征的留出集排列重要性与标准差 |
-| `data/model/processed/shots_with_xg.csv` | 本地生成的逐射门总表：原始射门字段 + 各候选模型预测 + `xg_best`；`raw/`、`processed/` 由 `.gitignore` 排除，运行下方命令生成 |
-| `data/model/processed/matches.csv`、`shots.csv`、`player_match_stats.csv` | 本地生成的 1,569 场、39,783 次射门、44,665 条球员-比赛统计；字段与来源见 [`data/model/README.md`](data/model/README.md) |
+| [`results/xg_extended/extended_dataset_summary.json`](results/xg_extended/extended_dataset_summary.json) | 扩展样本的场次、射门、进球、赛季/赛事数和来源计数 |
+| [`results/xg_extended/extended_model_metrics.csv`](results/xg_extended/extended_model_metrics.csv) | 四个候选模型与供应商基线的 CV 和留出指标 |
+| [`results/xg_extended/extended_model_selection.json`](results/xg_extended/extended_model_selection.json) | 选中模型、分组方式、样本量、特征名和评估设计 |
+| [`results/xg_extended/extended_model_metrics_by_scope.csv`](results/xg_extended/extended_model_metrics_by_scope.csv) | 总体、联赛、世界杯、国家队其他赛事、留出集的分范围指标 |
+| [`results/xg_extended/extended_model_metrics_by_edition.csv`](results/xg_extended/extended_model_metrics_by_edition.csv) | 47 个联赛赛季与 6 个国际赛事的逐赛事实测 log loss、Brier、AUC、ECE（其中 2022 世界杯为 holdout） |
+| [`results/xg_extended/extended_test_predictions.csv`](results/xg_extended/extended_test_predictions.csv) | 2022 世界杯 1,453 次射门的实际进球、供应商 xG、四个候选模型预测和选中预测 |
+| [`results/xg_extended/extended_test_metric_confidence_intervals.csv`](results/xg_extended/extended_test_metric_confidence_intervals.csv) | 2022 世界杯留出集 log loss、Brier 的 2,000 次按比赛分组 bootstrap 95% 区间 |
+| [`results/xg_extended/extended_calibration.csv`](results/xg_extended/extended_calibration.csv) | 留出集预测概率 8 个分箱的均值与实测进球率 |
+| [`results/xg_extended/extended_feature_importance.csv`](results/xg_extended/extended_feature_importance.csv) | 5 个特征的留出集置换重要性（5 次重复） |
+| [`results/xg_extended/extended_provider_metrics_by_source.csv`](results/xg_extended/extended_provider_metrics_by_source.csv) | Understat 与 StatsBomb 原始 xG 的分来源 Brier、AUC、ECE |
+| [`results/xg_extended/extended_league_coverage.csv`](results/xg_extended/extended_league_coverage.csv) | 47 个联赛赛季的场次、射门、实际进球、供应商 xG、来源快照和完整性 |
+| [`results/xg_extended/extended_world_cup_coverage.csv`](results/xg_extended/extended_world_cup_coverage.csv)、[`extended_national_team_other_coverage.csv`](results/xg_extended/extended_national_team_other_coverage.csv) | 国际赛事的完整性与分赛事覆盖 |
+| `data/model/processed/extended_shots_with_xg.csv` | 本地生成的 434,122 行逐射门总表：来源/比赛/球员/特征、供应商 xG、四个候选模型预测、`xg_best`、`xg_source`、`cv_fold`；`data/model/processed/`、`data/model/raw/` 不进入 Git，运行下方命令重建 |
 
-四张结果图保存在 `figures/`：`model_comparison.png`（测试集 log loss 与 Brier）、`calibration.png`（校准曲线）、`feature_importance.png`（排列重要性）、`season_xg_comparison.png`（各赛事与类别对比）。
+四张扩展图保存在 `figures/xg_extended/`：[`extended_model_comparison.png`](figures/xg_extended/extended_model_comparison.png)（模型 log loss / Brier）、[`extended_calibration.png`](figures/xg_extended/extended_calibration.png)（校准曲线）、[`extended_feature_importance.png`](figures/xg_extended/extended_feature_importance.png)（置换重要性）、[`extended_scope_comparison.png`](figures/xg_extended/extended_scope_comparison.png)（分范围模型与供应商对比）。
+
+### 原始 StatsBomb 基准模型（10 个完整赛事）
+
+原始基准仍保留在 `src/train_xg.py`，没有删除：它使用 StatsBomb Open Data 的 10 个完整男子成年赛事（2015/16 西甲、英超、意甲，2021/22 印度超，2018/2022 世界杯，2020/2024 欧洲杯，2024 美洲杯，2023 非洲杯），共 1,569 场、39,783 射门、4,042 球；训练池 38,330 射，2022 世界杯 1,453 射留出。它使用 20 个 StatsBomb 特征（包括定格帧中防守人、队友和门将的位置/数量，受压、一脚射门、折射、单刀、争顶、空门、带球后射门等标志，以及射门类型、身体部位、技术动作），按 `match_id` 分组 5 折 GroupKFold，唯一选模标准是训练池 CV log loss；选中逻辑回归。该基准在 2022 世界杯留出集的 log loss 为 0.2635、Brier 0.0764、AUC 0.8479，StatsBomb 供应商 xG 为 0.2715、0.0781、0.8299；同一 StatsBomb 口径下旧基准略优，但测试集 bootstrap 区间重叠，也不能外推到其他年份或赛事。
+
+原始基准的指标、逐射门预测、校准与图仍在 [`results/model_metrics.csv`](results/model_metrics.csv)、[`results/model_metrics_by_scope.csv`](results/model_metrics_by_scope.csv)、[`results/test_predictions.csv`](results/test_predictions.csv)、[`results/test_metric_confidence_intervals.csv`](results/test_metric_confidence_intervals.csv)、[`results/calibration.csv`](results/calibration.csv)、[`results/feature_importance.csv`](results/feature_importance.csv) 与 `figures/model_comparison.png`、`calibration.png`、`feature_importance.png`、`season_xg_comparison.png`。字段和本地文件说明见 [`data/model/README.md`](data/model/README.md)。
 
 ### 复现与限制
+
+扩展模型的数据来源和步骤：
+
+1. `src/download_extended_xg.py` 下载 StatsBomb Open Data 的完整国家队赛事事件，并筛选目录中覆盖完整的赛事；StatsBomb 赛事目录快照保存在 `data/model/competitions_available.json`，选中的 314 场比赛清单在 `data/model/extended_selected_matches.json`。
+2. 联赛射门读取本机 Understat 全量射门库 `D:/足球/understat_database/understats`；第二份用于补缺的 Understat 射门快照位于 `D:/足球/understat_shots_arkadiusz.csv`。这两个目录/文件体积较大，不在 Git 中，路径在 `src/build_extended_xg_dataset.py` 顶部可修改。国际赛事事件位于 `data/model/raw/events/`，也不进入 Git。
+3. `src/build_extended_xg_dataset.py` 生成 `data/model/processed/league_shots.csv`、`statsbomb_international_shots.csv`、`extended_shots_with_xg.csv` 前的特征表和覆盖表；`src/train_extended_xg.py` 训练四个模型、生成逐射门预测和结果文件；`src/validate_extended_xg.py` 独立核对样本计数、完整性、折分、预测概率、指标、校准、区间与图文件。
+
+```powershell
+cd D:\足球\Football
+..\.venv\Scripts\python.exe src\download_extended_xg.py
+..\.venv\Scripts\python.exe src\build_extended_xg_dataset.py
+..\.venv\Scripts\python.exe src\train_extended_xg.py --rf-trees 300
+..\.venv\Scripts\python.exe src\validate_extended_xg.py
+```
+
+原始 StatsBomb 基准使用另一套命令（下载原始 10 个赛事的事件/阵容、生成表、训练和验证）：
 
 ```powershell
 cd D:\足球\Football
@@ -271,6 +321,4 @@ cd D:\足球\Football
 ..\.venv\Scripts\python.exe src\validate_xg_model.py
 ```
 
-前三步分别把 StatsBomb Open Data 的完整赛事事件/阵容下载到 `data/model/raw/`、在本地生成 `data/model/processed/`、训练并在 `results/` 与 `figures/` 写出全部结果；最后一步核对计数、日期边界、切分、指标、模型选择和输出文件。下载步骤依赖公开的 StatsBomb Open Data，原始事件体积较大，未纳入版本控制。
-
-该模型只使用 StatsBomb 事件中的射门与定格帧信息；没有使用追踪数据、门将历史、比赛状态或球员能力，不能代表“真实客观 xG”。它是对历史 StatsBomb 数据的独立复现式比较：与供应商 xG 并非等预算、等信息的对照，2022 世界杯也不是时间上最晚的赛事。不同赛事、年份与数据质量下指标会波动，见上文的分赛事表。
+限制：扩展模型只使用两套源共有的 5 个粗粒度特征，未使用定格帧、门将、防守人、球员能力或追踪数据，不等于“真实客观 xG”；与 Understat/StatsBomb 的供应商模型既不同特征预算，也不是同一训练目标。2022 世界杯整届留出并非按时间最晚的训练测试，因为训练池还包含 2024 欧洲杯、2024 美洲杯等同去年份之后的赛事。不同赛事、年份和来源的 xG 定义与数据质量可能变化，分赛事指标波动应在解读时一并考虑。两套模型均没有改变球员汇总表的 xG/xA 选源。

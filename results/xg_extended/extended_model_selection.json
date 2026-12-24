@@ -1,0 +1,53 @@
+{
+  "best_model": "hgb",
+  "best_model_label": "HistGradientBoosting",
+  "best_model_label_zh": "直方梯度提升",
+  "selection_metric": "cv_log_loss",
+  "train_shots": 432669,
+  "holdout_shots": 1453,
+  "train_matches": 17195,
+  "holdout_matches": 64,
+  "folds": 5,
+  "group_key": "provider + match_id (match_group)",
+  "holdout_scope": "world_cup_2022",
+  "numeric_features": [
+    "distance",
+    "angle_deg",
+    "abs_y"
+  ],
+  "categorical_features": [
+    "body_part",
+    "play_type"
+  ],
+  "features": [
+    "distance",
+    "angle_deg",
+    "abs_y",
+    "body_part",
+    "play_type"
+  ],
+  "feature_labels_zh": {
+    "distance": "射门距离",
+    "angle_deg": "射门角度",
+    "abs_y": "横向位置绝对值",
+    "body_part": "身体部位",
+    "play_type": "比赛情形"
+  },
+  "candidate_models": [
+    "logistic",
+    "rf",
+    "hgb",
+    "dummy"
+  ],
+  "holdout_provider_xg_source": "StatsBomb xG",
+  "provider_xg_note": "Understat and StatsBomb provider xG are source-native and are not used as training targets.",
+  "data": {
+    "total_shots": 434122,
+    "league_shots": 426500,
+    "international_shots": 7622,
+    "league_seasons": 47,
+    "world_cup_editions": 2,
+    "national_other_editions": 4,
+    "own_goals_excluded": 1389
+  }
+}
