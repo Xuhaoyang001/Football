@@ -5,3 +5,5 @@ __pycache__/
 .ipynb_checkpoints/
 Thumbs.db
 .DS_Store
+data/model/raw/
+data/model/processed/
