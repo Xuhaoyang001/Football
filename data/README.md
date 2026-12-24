@@ -15,6 +15,11 @@
 | `processed/career_key_goal_totals.csv` | 12 | 球员 × 六种口径的关键球 |
 | `processed/career_key_goal_group_totals.csv` | 97 | 球员 × 赛事 × 赛季的关键球 |
 | `sources/*.csv` | 5 个文件 | 进入构建脚本的 2014+ 指标源筛选结果 |
+| `clean/sofascore_player_seasons.csv` | 141 | 球员 × 赛事 × 赛季 × 球队（SofaScore 原始赛季快照清洗） |
+| `clean/understat_player_seasons.csv` | 19 | 球员 × 联赛 × 赛季 × 球队 |
+| `clean/fbref_player_seasons.csv` | 13 | 球员 × 联赛 × 赛季 × 球队 |
+| `clean/whoscored_player_seasons.csv` | 10 | 球员 × 联赛 × 赛季 × 球队 |
+| `clean/manifest.json` | — | 清洗表行数、来源 URL、快照日期与访问限制 |
 
 CSV 使用 UTF-8 with BOM；空单元格表示缺少数据，不是 0。`match_id` 和 `season_id` 是 SofaScore 的原始 ID。
 
@@ -131,3 +136,36 @@ xG / xA 与来源窗口：
 这些文件只保留进入本项目 2014+ 口径的球员与赛事；原始 SofaScore JSON 不在仓库内，默认位于 `D:/足球/sofascore_data`。
 
 强队排名和关键球时间线来自 ESPN 公开接口，缓存默认位于 `D:/足球/espn_cache`，不在仓库内；ESPN 不提供 xG/xA 模型。关键球缺口的逐场原因见 `career_match_log.csv` 的 `key_goal_status`。
+
+## clean/ 四源清洗表
+
+`data/clean/` 中每个来源一张表，均只包含 2014 年及以后的梅西/C罗赛季记录。输出使用 UTF-8 with BOM；空单元格表示来源未提供该统计，不表示 0。所有表均保留 `source`, `player_key`, `player`；SofaScore 和 WhoScored 表另含 `player_zh`。赛季用 `season`（跨年赛季如 `2014/15`）和 `season_start`（起始年，如 `2014`）表示。
+
+### sofascore_player_seasons.csv
+
+- 数据来源：本机保存的 SofaScore 球员赛季原始 JSON，覆盖 2014–2026 年，包含生涯主表四类赛事以外的全部 2014+ 赛季；`in_career_scope` 可筛回主表使用的 `league` / `champions_league` / `world_cup` / `national_other`，其他赛事记为 `other`。
+- 身份与范围：`sofascore_player_id`, `category`, `category_zh`, `tournament`, `tournament_id`, `season_id`, `team`, `team_id`。
+- 统计列：`appearances`, `starts`, `minutes`, `goals`, `assists`, `penalty_goals`, `shots`, `shots_on_target`, `key_passes`, `big_chances_created`, `expected_goals`, `expected_assists`, `expected_goals_on_target`, `total_passes`, `accurate_passes`, `pass_accuracy_pct`, `successful_dribbles`, `attempted_dribbles`, `dribble_success_pct`, `touches`, `average_rating`, `total_rating`, `rating_matches`, `yellow_cards`, `red_cards`。
+- 清洗：赛季标签由原始 `year/name` 统一；同一球员、赛事、赛季、球队有多个缓存快照时保留出场/分钟更完整的一条（当前 142 条原始快照去重为 141 行，丢掉 1 条重复）；不把空值填成 0。
+
+### understat_player_seasons.csv
+
+- 以 `data/sources/understat_messi_ronaldo_2014_2022.csv` 为输入，覆盖 2014/15–2022/23 五大联赛赛季。
+- 列：`source`, `player_key`, `player`, `understat_player_id`, `league`, `season_start`, `season`, `team`, `matches`, `minutes`, `goals`, `assists`, `shots`, `key_passes`, `xg`, `xa`, `xg_chain`, `xg_buildup`。
+- 原文件字段 `xG`, `xA`, `xGChain`, `xGBuildup` 分别改名为 `xg`, `xa`, `xg_chain`, `xg_buildup`；`time` 改名为 `minutes`。同一联赛赛季有转会时可能对应不同球队，因此一行是球员-联赛-赛季-球队。
+
+### fbref_player_seasons.csv
+
+- 以 `data/sources/fbref_messi_ronaldo_2017_2023.csv` 为输入，覆盖 2017/18–2022/23 五大联赛赛季。
+- 列：`source`, `player_key`, `player`, `league`, `league_raw`, `season_start`, `season`, `team`, `position`, `matches`, `starts`, `minutes`, `goals`, `assists`, `xg`, `xa`, `progressive_carries`, `progressive_passes`, `carries`, `progressive_carry_distance`, `take_ons_attempted`, `take_ons_successful`, `take_on_success_pct`。
+- 清洗：源文件的 `season_start` 格式有误（如 `1717` 对应 `2017/18`、`1818` 对应 `2018/19`），不使用它；按 `season` 代码重新计算（`1718`→`2017/18`、`2021`→`2020/21`、`2122`→`2021/22` 等）。`take_on_success_pct` 由成功次数/尝试次数派生，分母为 0 时留空。
+
+### whoscored_player_seasons.csv
+
+- 以 `data/sources/whoscored_messi_ronaldo_2014_2019.csv` 为输入，覆盖 2014/15–2018/19 五大联赛赛季。
+- 列：`source`, `player_key`, `player`, `player_zh`, `league`, `season_start`, `season`, `team`, `apps_raw`, `appearances`（由原始 `apps_total` 得来）, `starts`, `substitute_appearances`, `minutes`, `goals`, `assists`, `shots_per_game`, `key_passes_per_game`, `dribbles_per_game`, `fouled_per_game`, `offsides_per_game`, `dispossessed_per_game`, `bad_control_per_game`, `rating`。
+- 这些是赛季总计与场均值；场均字段不乘以出场数，是否可作为成功过人估算仅在生涯构建脚本中单独处理并标注来源。
+
+### manifest.json
+
+记录生成时间、四站首页/球员页 URL、保存的快照类型、行数与赛季范围。`sources.*.live_status` 记录 2026-12-24 在线检查的访问限制：Understat 维护占位页、FBref Cloudflare 人机验证、WhoScored Cloudflare 挑战/间歇访问、SofaScore 页面可开但接口 403。清洗表没有声称当天重新抓到完整历史数据。

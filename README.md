@@ -86,6 +86,7 @@ xG/xA 为覆盖场次的合计，括号内为“有该指标场次 / 总场次�
 | [data/processed/career_key_goal_totals.csv](data/processed/career_key_goal_totals.csv) | 12 | 球员 × 六种口径的关键球总计、每 90、占比与覆盖 |
 | [data/processed/career_key_goal_group_totals.csv](data/processed/career_key_goal_group_totals.csv) | 97 | 关键球的赛季/赛事分组，便于核对覆盖 |
 | [data/sources/](data/sources/) | 5 个 CSV | 2014+ 高阶指标源的筛选后原始提取 |
+| [data/clean/](data/clean/) | 4 个 CSV + manifest | SofaScore、Understat、FBref、WhoScored 的清洗后赛季表 |
 
 字段含义见 [data/README.md](data/README.md)。`career_totals.csv` 的六种口径为：
 
@@ -97,6 +98,21 @@ xG/xA 为覆盖场次的合计，括号内为“有该指标场次 / 总场次�
 - `overall`：以上四类之和。
 
 `overall` 不是所有俱乐部赛事：国内杯赛、俱乐部友谊赛、欧联杯、世俱杯、超级杯等不在当前口径内。
+
+### 四源清洗表
+
+`data/clean/` 是按来源分别整理的可直接分析的表。它们与上面的生涯汇总表分开存放：生涯表按四类赛事汇总，清洗表则保留来源原始赛季结构，包含全部 2014 年以来的已下载赛季。
+
+| 清洗文件 | 行数 | 覆盖 | 主要内容 |
+|---|---:|---|---|
+| [sofascore_player_seasons.csv](data/clean/sofascore_player_seasons.csv) | 141 | 2014–2026 赛季 | 全部下载的 SofaScore 球员赛季：出场、分钟、进球、助攻、射门、关键传球、xG/xA、传球、过人、评分等 |
+| [understat_player_seasons.csv](data/clean/understat_player_seasons.csv) | 19 | 2014/15–2022/23 | 五大联赛赛季：进球、助攻、射门、关键传球、xG/xA、xGChain、xGBuildup |
+| [fbref_player_seasons.csv](data/clean/fbref_player_seasons.csv) | 13 | 2017/18–2022/23 | 五大联赛赛季：PrgC、PrgP、带球与推进距离、Take-Ons、Expected xG/xA 等 |
+| [whoscored_player_seasons.csv](data/clean/whoscored_player_seasons.csv) | 10 | 2014/15–2018/19 | 五大联赛赛季：出场、分钟、进球、助攻、场均射门/关键传球/过人/评分等 |
+
+清洗规则、字段和覆盖边界见 [data/README.md](data/README.md#clean-四源清洗表) 与 [manifest](data/clean/manifest.json)。SofaScore 表的 `in_career_scope=True` 是生涯主表使用的四类赛事范围；其余行为国内杯赛、友谊赛等 2014+ 下载赛季。缺失统计保持空值；SofaScore 相同球员/赛事/赛季/球队的多个缓存快照只保留统计更完整的一条。FBref 回源文件的 `season_start` 格式有误（如 `2017/18` 对应 `1717`、`2018/19` 对应 `1818`），清洗时统一按 `season` 重新计算。
+
+本次四站的在线访问状态（2026-12-24）：Understat 首页为维护占位页；FBref 为 Cloudflare 人机验证；WhoScored 有 Cloudflare 挑战或间歇性访问；SofaScore 球员页曾可打开，但数据接口返回 403，页面只含近期摘要。清洗表因此基于已保存的四源快照/提取，不声称是当天重新抓取的完整数据；具体状态记录在 manifest 中。
 
 ## 统计口径
 
@@ -136,9 +152,13 @@ cd D:\足球\Football
 ..\.venv\Scripts\python.exe src\build_career_extended.py
 ..\.venv\Scripts\python.exe src\validate_career_2014_present.py
 ..\.venv\Scripts\python.exe src\validate_career_extended.py
+..\.venv\Scripts\python.exe src\build_four_source_clean.py
+..\.venv\Scripts\python.exe src\validate_four_source_clean.py
 ```
 
 验证脚本会检查：2014 起的时间边界、球员/类别范围、重复键、逐场与分组场次、总计加总、覆盖比例、来源标记、xG/xA 比率和 `(G-xG)/xG`、`(A-xA)/xA` 一致率；扩展验证还检查强队排名/标记/汇总、关键球状态/总计/每 90/占比，以及 `career_totals.csv` 与关键球表的对应关系。两个脚本成功输出的最后一行都是 `VALIDATION PASSED`。
+
+四源清洗表的构建只读取仓库中的提取文件与本机保存的 SofaScore 赛季 JSON，不依赖在线接口。验证脚本检查 2014 年边界、玩家标识、赛季/起始年、重复键、manifest 行数、SofaScore 缓存去重行数，并把清洗表中数值与 `career_group_totals.csv` 的 77 个重叠球员-赛事-赛季组进行交叉核对（空值不参与比较）。
 
 ## 数据来源与用途
 

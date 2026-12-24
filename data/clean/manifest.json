@@ -1,0 +1,98 @@
+{
+  "generated_at_utc": "2026-12-24T10:57:35+00:00",
+  "source_snapshot_date": "2026-12-22",
+  "live_access_check_date": "2026-12-24",
+  "files": {
+    "sofascore_player_seasons.csv": {
+      "rows": 141,
+      "players": [
+        "messi",
+        "ronaldo"
+      ],
+      "season_start_min": 2014,
+      "season_start_max": 2026,
+      "rows_by_player": {
+        "messi": 66,
+        "ronaldo": 75
+      }
+    },
+    "understat_player_seasons.csv": {
+      "rows": 19,
+      "players": [
+        "messi",
+        "ronaldo"
+      ],
+      "season_start_min": 2014,
+      "season_start_max": 2022,
+      "rows_by_player": {
+        "messi": 9,
+        "ronaldo": 10
+      }
+    },
+    "fbref_player_seasons.csv": {
+      "rows": 13,
+      "players": [
+        "messi",
+        "ronaldo"
+      ],
+      "season_start_min": 2017,
+      "season_start_max": 2022,
+      "rows_by_player": {
+        "messi": 6,
+        "ronaldo": 7
+      }
+    },
+    "whoscored_player_seasons.csv": {
+      "rows": 10,
+      "players": [
+        "messi",
+        "ronaldo"
+      ],
+      "season_start_min": 2014,
+      "season_start_max": 2018,
+      "rows_by_player": {
+        "messi": 5,
+        "ronaldo": 5
+      }
+    }
+  },
+  "sofascore_processing": {
+    "raw_files": 142,
+    "rows_after_normalization": 142,
+    "cached_duplicates_removed": 1,
+    "rows": 141,
+    "career_scope_rows": 78
+  },
+  "sources": {
+    "sofascore": {
+      "homepage": "https://www.sofascore.com/",
+      "player_pages": [
+        "https://www.sofascore.com/football/player/lionel-messi/12994",
+        "https://www.sofascore.com/football/player/cristiano-ronaldo/750"
+      ],
+      "snapshot": "local raw season JSON (events, event_stats and seasons)",
+      "live_status": "API 403; public profile page reachable once, subsequent request redirected to captcha; cleaned from saved raw snapshots"
+    },
+    "understat": {
+      "homepage": "https://understat.com/",
+      "snapshot": "data/sources/understat_messi_ronaldo_2014_2022.csv",
+      "live_status": "maintenance placeholder on 2026-12-24; cleaned from saved extract"
+    },
+    "fbref": {
+      "homepage": "https://fbref.com/",
+      "snapshot": "data/sources/fbref_messi_ronaldo_2017_2023.csv",
+      "live_status": "Cloudflare human-verification page on 2026-12-24; cleaned from saved extract"
+    },
+    "whoscored": {
+      "homepage": "https://www.whoscored.com/",
+      "snapshot": "data/sources/whoscored_messi_ronaldo_2014_2019.csv",
+      "live_status": "Cloudflare challenge / intermittent access on 2026-12-24; cleaned from saved extract"
+    }
+  },
+  "notes": [
+    "SofaScore table keeps every 2014+ downloaded season, including tournaments outside the career-table scope; filter in_career_scope=True to reproduce the career source window.",
+    "Missing source statistics stay blank; they are not filled with zero.",
+    "FBref season_start is recomputed from the season code; its snapshot has malformed values such as 1717 for 2017/18 and 1818 for 2018/19.",
+    "Understat, FBref and WhoScored differ in model and coverage; their xG/xA values are not summed together here."
+  ]
+}
