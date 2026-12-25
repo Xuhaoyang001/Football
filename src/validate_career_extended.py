@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from season_scope import is_complete_season
+
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
 CATEGORIES = ["league", "champions_league", "world_cup", "national_other",
@@ -34,11 +36,28 @@ def main():
         if not condition:
             errors.append(message)
 
-    check(len(matches) == 1189, f"unexpected match rows: {len(matches)}")
+    check(len(matches) == 1167, f"unexpected match rows: {len(matches)}")
     check(len(strong) == 4, f"unexpected strong total rows: {len(strong)}")
-    check(len(strong_groups) == 44, f"unexpected strong group rows: {len(strong_groups)}")
+    check(len(strong_groups) == 43, f"unexpected strong group rows: {len(strong_groups)}")
     check(len(key) == 12, f"unexpected key-goal total rows: {len(key)}")
-    check(len(key_groups) == 97, f"unexpected key-goal group rows: {len(key_groups)}")
+    check(len(key_groups) == 93, f"unexpected key-goal group rows: {len(key_groups)}")
+
+    for table_name, frame in [
+        ("match log", matches),
+        ("strong groups", strong_groups),
+        ("key-goal groups", key_groups),
+    ]:
+        incomplete = frame[
+            ~frame.apply(
+                lambda row: is_complete_season(row["category"], row["tournament"], row["season"]),
+                axis=1,
+            )
+        ]
+        check(len(incomplete) == 0, f"{table_name}: incomplete seasons present")
+    check(
+        pd.to_numeric(matches["top4_provisional"], errors="coerce").fillna(0).sum() == 0,
+        "strong-opponent rows use a provisional table from an incomplete season",
+    )
 
     required_match = [
         "opponent_league", "opponent_league_rank", "is_top4_opponent",
@@ -82,8 +101,8 @@ def main():
           "unexpected key-goal status for a scoring match")
     check(not (goal_rows["key_goal_status"] == "timeline_match_not_found").any(),
           "a scoring match still has no ESPN match")
-    check((goal_rows["key_goal_status"] == "timeline_goal_count_mismatch").sum() <= 1,
-          "more than one goal-count mismatch")
+    check(not (goal_rows["key_goal_status"] == "timeline_goal_count_mismatch").any(),
+          "a scoring match has a goal-count mismatch")
     evaluated = matches["key_goal_status"].isin(["ok", "no_goals"])
     check((matches["key_goal_evaluated"].astype(str).str.lower() == "true").equals(evaluated),
           "key_goal_evaluated disagrees with key_goal_status")
@@ -177,7 +196,7 @@ def main():
     print(f"strong: {len(strong)} totals, {len(strong_groups)} groups; "
           f"top-four matches: {int(strong['matches'].sum())}")
     print(f"key goals: {len(key)} totals, {len(key_groups)} groups; "
-          f"evaluated matches: {int(key['key_goal_evaluated_matches'].sum())}")
+          f"evaluated matches: {int(matches['key_goal_status'].isin(['ok', 'no_goals']).sum())}")
     print("key-goal status:")
     print(matches["key_goal_status"].fillna("goals_missing").value_counts().to_string())
 

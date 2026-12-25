@@ -637,6 +637,7 @@ def main():
     ).sort_values("importance_mean", ascending=False)
     importance.to_csv(args.out_dir / "extended_feature_importance.csv", index=False, encoding="utf-8-sig")
 
+    dataset_summary = json.loads((args.out_dir / "extended_dataset_summary.json").read_text(encoding="utf-8"))
     selection = {
         "best_model": best_key,
         "best_model_label": MODEL_LABELS[best_key],
@@ -663,7 +664,7 @@ def main():
             "league_seasons": int(data.loc[data["scope_level"].eq("league"), "scope_key"].nunique()),
             "world_cup_editions": int(data.loc[data["scope_level"].eq("world_cup"), "scope_key"].nunique()),
             "national_other_editions": int(data.loc[data["scope_level"].eq("national_team_other"), "scope_key"].nunique()),
-            "own_goals_excluded": 1389,
+            "own_goals_excluded": int(dataset_summary["league_own_goals_kept_in_raw_but_excluded_from_model"]),
         },
     }
     (args.out_dir / "extended_model_selection.json").write_text(

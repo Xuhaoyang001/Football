@@ -3,9 +3,9 @@
   "best_model_label": "HistGradientBoosting",
   "best_model_label_zh": "直方梯度提升",
   "selection_metric": "cv_log_loss",
-  "train_shots": 432669,
+  "train_shots": 425880,
   "holdout_shots": 1453,
-  "train_matches": 17195,
+  "train_matches": 16916,
   "holdout_matches": 64,
   "folds": 5,
   "group_key": "provider + match_id (match_group)",
@@ -42,12 +42,12 @@
   "holdout_provider_xg_source": "StatsBomb xG",
   "provider_xg_note": "Understat and StatsBomb provider xG are source-native and are not used as training targets.",
   "data": {
-    "total_shots": 434122,
-    "league_shots": 426500,
+    "total_shots": 427333,
+    "league_shots": 419711,
     "international_shots": 7622,
-    "league_seasons": 47,
+    "league_seasons": 46,
     "world_cup_editions": 2,
     "national_other_editions": 4,
-    "own_goals_excluded": 1389
+    "own_goals_excluded": 1366
   }
 }

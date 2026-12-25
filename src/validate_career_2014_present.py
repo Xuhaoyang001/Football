@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from season_scope import is_complete_season
+
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
 
@@ -78,8 +80,8 @@ def main() -> None:
         if not condition:
             errors.append(message)
 
-    check(len(matches) == 1189, f"unexpected match rows: {len(matches)}")
-    check(len(groups) == 97, f"unexpected group rows: {len(groups)}")
+    check(len(matches) == 1167, f"unexpected match rows: {len(matches)}")
+    check(len(groups) == 93, f"unexpected group rows: {len(groups)}")
     check(len(totals) == 12, f"unexpected total rows: {len(totals)}")
     check(len(coverage) == len(groups), "coverage rows != group rows")
 
@@ -91,6 +93,17 @@ def main() -> None:
     check(set(matches["category"]) == set(CATEGORIES), "unexpected categories in match log")
     check(set(groups["category"]) == set(CATEGORIES), "unexpected categories in groups")
     check(set(coverage["category"]) == set(CATEGORIES), "unexpected categories in coverage")
+    incomplete_groups = [
+        (row["category"], row["tournament"], row["season"])
+        for _, row in groups.iterrows()
+        if not is_complete_season(row["category"], row["tournament"], row["season"])
+    ]
+    check(not incomplete_groups, f"incomplete seasons in groups: {incomplete_groups[:5]}")
+    check(
+        set(zip(matches["player_key"], matches["category"], matches["tournament"], matches["season"]))
+        == set(zip(groups["player_key"], groups["category"], groups["tournament"], groups["season"])),
+        "match log contains a group absent from career_group_totals",
+    )
     check(set(totals["scope"]) == {"2014_present"}, "unexpected totals scope")
     check(
         set(totals["category"]) == set(CATEGORIES + ["national_team", "overall"]),

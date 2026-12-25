@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from season_scope import is_complete_season
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CLEAN = ROOT / "data" / "clean"
@@ -50,6 +52,15 @@ def main():
         (whoscored, "WhoScored"),
     ]:
         assert_common(frame, name)
+        categories = frame["category"] if "category" in frame else "league"
+        tournaments = frame["tournament"] if "tournament" in frame else frame["league"]
+        require(
+            all(
+                is_complete_season(category, tournament, season)
+                for category, tournament, season in zip(categories, tournaments, frame["season"])
+            ),
+            f"{name}: incomplete season present",
+        )
         require(
             manifest["files"][f"{name.lower()}_player_seasons.csv"]["rows"] == len(frame),
             f"{name}: manifest row count mismatch",
@@ -76,10 +87,12 @@ def main():
         "WhoScored: duplicate player-league-season-team keys",
     )
 
-    # Every 2014+ snapshot row is present (one cached SofaScore duplicate is
-    # intentionally collapsed in favor of its more complete record).
+    # Every 2014+ snapshot row is accounted for: collapse one cached SofaScore
+    # duplicate, then drop six competition-seasons that are not complete at
+    # the snapshot cutoff.
     require(
         len(sofa) + manifest["sofascore_processing"]["cached_duplicates_removed"]
+        + manifest["sofascore_processing"]["incomplete_seasons_removed"]
         == manifest["sofascore_processing"]["raw_files"],
         "SofaScore: row accounting mismatch",
     )
@@ -97,7 +110,7 @@ def main():
         how="inner",
         suffixes=("_career", "_clean"),
     )
-    require(len(matched) == 77, "SofaScore: expected 77 overlapping career groups")
+    require(len(matched) == 75, "SofaScore: expected 75 overlapping career groups")
     comparisons = {
         "matches": "appearances",
         "minutes_career": "minutes_clean",

@@ -44,10 +44,10 @@
 | `extended_selected_matches.json` | 纳入统计的 314 场 StatsBomb 国际比赛清单：2018、2022 世界杯和 4 个完整国家队杯赛 |
 | `raw/events/` | StatsBomb 事件 JSON；扩展样本的国际赛事和原始 StatsBomb 基准共用同一事件目录，不纳入 Git |
 | `raw/extended_match_lists/` | StatsBomb 国际赛事比赛列表缓存，不纳入 Git |
-| `processed/league_shots.csv` | Understat 5 大联赛 47 个完整赛季的原始射门表：16,945 场、427,889 次射门；保留乌龙球标记 `is_own_goal`（1,389 次） |
+| `processed/league_shots.csv` | Understat 5 大联赛 46 个完整赛季的原始射门表：16,666 场、421,077 次射门；保留乌龙球标记 `is_own_goal`（1,366 次） |
 | `processed/statsbomb_international_shots.csv` | StatsBomb 完整国际赛事射门表：314 场、7,622 次射门；含 `edition_complete=1`、`period`、`statsbomb_xg` 等字段 |
 
-#### 联赛范围（47 个完整赛季）
+#### 联赛范围（46 个完整赛季）
 
 | 联赛 | 赛季 | 场次 | 原始射门 |
 |---|---|---:|---:|
@@ -55,10 +55,10 @@
 | 西甲 | 2014/15–2023/24（10 季） | 3,800 | 90,135 |
 | 意甲 | 2014/15–2023/24（10 季） | 3,800 | 100,205 |
 | 德甲 | 2014/15–2023/24（10 季） | 3,060 | 79,583 |
-| 法甲 | 2014/15–2020/21（7 季） | 2,485 | 60,920 |
-| **合计** | **47 季** | **16,945** | **427,889** |
+| 法甲 | 2017/18–2023/24（6 季） | 2,206 | 54,108 |
+| **合计** | **46 季** | **16,666** | **421,077** |
 
-法甲 2019/20 是官方缩短赛季（279 场），覆盖表 `extended_league_coverage.csv` 用 `official_shortened_season` 标出；法甲 2018/19 和意甲 2019/20 各缺的 1 场从第二份 Understat 快照修补。每个赛季的场次、射门数、来源快照和是否完整见 [`results/xg_extended/extended_league_coverage.csv`](../../results/xg_extended/extended_league_coverage.csv)。
+完整赛季按“该赛季赛制的全部场次均已赛完”判定。**法甲 2019/20 因疫情提前结束，仅赛 279/380 场，整季不纳入射门表和覆盖表**；法甲 2023/24 为 18 队赛制、306/306 场，属于完整赛季并保留。法甲 2018/19 和意甲 2019/20 各缺的 1 场从第二份 Understat 快照修补。每个保留赛季的场次、射门数、来源快照和完整性见 [`results/xg_extended/extended_league_coverage.csv`](../../results/xg_extended/extended_league_coverage.csv)。
 
 #### 国际赛事范围（6 个完整赛事）
 
@@ -78,9 +78,9 @@ StatsBomb 目录中 1958、1962、1970、1974、1986、1990 世界杯只有少�
 
 `processed/extended_shots_with_xg.csv` 是本地生成的逐射门总表，仅使用以下共同特征：`distance`、`angle_deg`、`abs_y`、`body_part`、`play_type`。建模时排除联赛乌龙球，因此：
 
-- Understat 可建模射门：427,889 − 1,389 = **426,500**；原始 `league_shots.csv` 保留乌龙球行供审计；
+- Understat 可建模射门：421,077 − 1,366 = **419,711**；原始 `league_shots.csv` 保留乌龙球行供审计；
 - StatsBomb 国际赛事：**7,622**；
-- 合计 **434,122 次射门、46,437 个进球**，来自 **17,259 场比赛、53 个完整赛季/赛事**。
+- 合计 **427,333 次射门、45,756 个进球**，来自 **16,980 场比赛、52 个完整赛季/赛事**。
 
 `extended_shots_with_xg.csv` 中，`xg_logistic`、`xg_rf`、`xg_hgb`、`xg_dummy` 是四类候选模型的预测概率；`xg_best` 是按训练池 5 折分组交叉验证 log loss 选出的模型预测。`xg_provider` 是供应商原始 xG：联赛取 Understat，国际赛事取 StatsBomb，仅用于外部基线比较。`xg_source` 为 `training_pool_oof`（训练池、按比赛分组 OOF）或 `2022_world_cup_holdout`（2022 世界杯完全留出）；`cv_fold` 记录训练池折号，留出集为 `-1`。
 

@@ -4,13 +4,21 @@
     "StatsBomb"
   ],
   "provider_xg_not_mixed": true,
-  "league_shots": 427889,
-  "league_matches": 16945,
-  "league_seasons": 47,
-  "league_own_goals_kept_in_raw_but_excluded_from_model": 1389,
+  "league_shots": 421077,
+  "league_matches": 16666,
+  "league_seasons": 46,
+  "league_own_goals_kept_in_raw_but_excluded_from_model": 1366,
   "statsbomb_international_shots": 7622,
   "statsbomb_international_matches": 314,
   "statsbomb_editions": 6,
   "world_cup_editions": 2,
-  "national_other_editions": 4
+  "national_other_editions": 4,
+  "excluded_incomplete_league_seasons": [
+    {
+      "league": "Ligue 1",
+      "season": "2019/20",
+      "matches_available": 279,
+      "matches_required_for_complete_season": 380
+    }
+  ]
 }

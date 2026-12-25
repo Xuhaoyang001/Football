@@ -1,48 +1,47 @@
-﻿provider,league,season,season_start,matches_included,matches_expected_official_played,scheduled_league_matches,official_shortened_season,shots,goals,own_goals_excluded_from_model,xg_total,complete_for_model,source
-Understat,Premier League,2014/15,2014,380,380,380,0,9914,942,33,981.9004506035708,1,mexwell/understat-database
-Understat,Premier League,2015/16,2015,380,380,380,0,9819,988,38,992.5947146625258,1,mexwell/understat-database
-Understat,Premier League,2016/17,2016,380,380,380,0,9760,1029,35,995.7370826271363,1,mexwell/understat-database
-Understat,Premier League,2017/18,2017,380,380,380,0,9287,988,30,1008.7362205795944,1,mexwell/understat-database
-Understat,Premier League,2018/19,2018,380,380,380,0,9661,1040,32,1103.9509817799553,1,mexwell/understat-database
-Understat,Premier League,2019/20,2019,380,380,380,0,9427,1001,33,1098.2986700925976,1,mexwell/understat-database
-Understat,Premier League,2020/21,2020,380,380,380,0,9235,986,38,1056.5573808085173,1,mexwell/understat-database
-Understat,Premier League,2021/22,2021,380,380,380,0,9775,1037,34,1099.0658859517425,1,mexwell/understat-database
-Understat,Premier League,2022/23,2022,380,380,380,0,9644,1038,46,1144.21640828019,1,mexwell/understat-database
-Understat,Premier League,2023/24,2023,380,380,380,0,10524,1196,50,1306.3119815071113,1,mexwell/understat-database
-Understat,La Liga,2014/15,2014,380,380,380,0,9046,982,26,1010.8038026839495,1,mexwell/understat-database
-Understat,La Liga,2015/16,2015,380,380,380,0,9082,1014,29,1069.0017981086858,1,mexwell/understat-database
-Understat,La Liga,2016/17,2016,380,380,380,0,9162,1096,22,967.7586920144968,1,mexwell/understat-database
-Understat,La Liga,2017/18,2017,380,380,380,0,9174,994,30,1059.783885134384,1,mexwell/understat-database
-Understat,La Liga,2018/19,2018,380,380,380,0,9273,953,30,1069.7246612044983,1,mexwell/understat-database
-Understat,La Liga,2019/20,2019,380,380,380,0,8604,924,18,986.764727733098,1,mexwell/understat-database
-Understat,La Liga,2020/21,2020,380,380,380,0,8132,922,31,966.6148970844224,1,mexwell/understat-database
-Understat,La Liga,2021/22,2021,380,380,380,0,8977,926,25,1012.8783129234798,1,mexwell/understat-database
-Understat,La Liga,2022/23,2022,380,380,380,0,9374,922,33,1066.8971163360402,1,mexwell/understat-database
-Understat,La Liga,2023/24,2023,380,380,380,0,9311,977,28,1106.5469606905244,1,mexwell/understat-database
-Understat,Bundesliga,2014/15,2014,306,306,306,0,8013,822,20,815.7161158919334,1,mexwell/understat-database
-Understat,Bundesliga,2015/16,2015,306,306,306,0,7915,837,29,876.4236572505906,1,mexwell/understat-database
-Understat,Bundesliga,2016/17,2016,306,306,306,0,7646,860,17,853.3343864623457,1,mexwell/understat-database
-Understat,Bundesliga,2017/18,2017,306,306,306,0,7737,835,20,829.7153301378712,1,mexwell/understat-database
-Understat,Bundesliga,2018/19,2018,306,306,306,0,8264,954,19,988.5656187278219,1,mexwell/understat-database
-Understat,Bundesliga,2019/20,2019,306,306,306,0,8148,954,28,970.9492762559094,1,mexwell/understat-database
-Understat,Bundesliga,2020/21,2020,306,306,306,0,7590,901,27,887.5942190345377,1,mexwell/understat-database
-Understat,Bundesliga,2021/22,2021,306,306,306,0,7949,923,31,971.913922843989,1,mexwell/understat-database
-Understat,Bundesliga,2022/23,2022,306,306,306,0,7815,948,23,940.2096214140765,1,mexwell/understat-database
-Understat,Bundesliga,2023/24,2023,306,306,306,0,8506,960,25,1036.0328447357751,1,mexwell/understat-database
-Understat,Serie A,2014/15,2014,380,380,380,0,10079,988,36,995.5525806718506,1,mexwell/understat-database
-Understat,Serie A,2015/16,2015,380,380,380,0,9849,951,28,973.2633971134201,1,mexwell/understat-database
-Understat,Serie A,2016/17,2016,380,380,380,0,10146,1096,27,1065.9155659619719,1,mexwell/understat-database
-Understat,Serie A,2017/18,2017,380,380,380,0,9794,981,36,989.9382167095318,1,mexwell/understat-database
-Understat,Serie A,2018/19,2018,380,380,380,0,10587,988,31,1056.46900128806,1,mexwell/understat-database
-Understat,Serie A,2019/20,2019,380,380,380,0,10898,1122,32,1153.894379957579,1,arkadiusz-karos/soccer-data-of-teams-players-and-shots-2018-2023; mexwell/understat-database
-Understat,Serie A,2020/21,2020,380,380,380,0,9517,1129,31,1154.410007674247,1,mexwell/understat-database
-Understat,Serie A,2021/22,2021,380,380,380,0,9932,1053,36,1107.9760731989518,1,mexwell/understat-database
-Understat,Serie A,2022/23,2022,380,380,380,0,9675,944,30,1022.8141401582398,1,mexwell/understat-database
-Understat,Serie A,2023/24,2023,380,380,380,0,9728,971,21,1063.2399824219756,1,mexwell/understat-database
-Understat,Ligue 1,2017/18,2017,380,380,380,0,9467,997,36,988.8919176775962,1,mexwell/understat-database
-Understat,Ligue 1,2018/19,2018,380,380,380,0,9416,948,24,984.7400720613077,1,arkadiusz-karos/soccer-data-of-teams-players-and-shots-2018-2023; mexwell/understat-database
-Understat,Ligue 1,2019/20,2019,279,279,380,1,6812,681,23,700.9472091328353,1,mexwell/understat-database
-Understat,Ligue 1,2020/21,2020,380,380,380,0,8921,1022,27,1023.2368519124575,1,mexwell/understat-database
-Understat,Ligue 1,2021/22,2021,380,380,380,0,9132,1033,34,1047.392866875045,1,mexwell/understat-database
-Understat,Ligue 1,2022/23,2022,380,380,380,0,9345,1030,37,1140.8720137667842,1,mexwell/understat-database
-Understat,Ligue 1,2023/24,2023,306,306,380,0,7827,806,20,926.5907771186903,1,mexwell/understat-database
+﻿provider,league,season,season_start,matches_included,matches_expected_official_played,scheduled_league_matches,shots,goals,own_goals_excluded_from_model,xg_total,complete_for_model,source
+Understat,Premier League,2014/15,2014,380,380,380,9914,942,33,981.9004506035708,1,mexwell/understat-database
+Understat,Premier League,2015/16,2015,380,380,380,9819,988,38,992.5947146625258,1,mexwell/understat-database
+Understat,Premier League,2016/17,2016,380,380,380,9760,1029,35,995.7370826271363,1,mexwell/understat-database
+Understat,Premier League,2017/18,2017,380,380,380,9287,988,30,1008.7362205795944,1,mexwell/understat-database
+Understat,Premier League,2018/19,2018,380,380,380,9661,1040,32,1103.9509817799553,1,mexwell/understat-database
+Understat,Premier League,2019/20,2019,380,380,380,9427,1001,33,1098.2986700925976,1,mexwell/understat-database
+Understat,Premier League,2020/21,2020,380,380,380,9235,986,38,1056.5573808085173,1,mexwell/understat-database
+Understat,Premier League,2021/22,2021,380,380,380,9775,1037,34,1099.0658859517425,1,mexwell/understat-database
+Understat,Premier League,2022/23,2022,380,380,380,9644,1038,46,1144.21640828019,1,mexwell/understat-database
+Understat,Premier League,2023/24,2023,380,380,380,10524,1196,50,1306.3119815071113,1,mexwell/understat-database
+Understat,La Liga,2014/15,2014,380,380,380,9046,982,26,1010.8038026839495,1,mexwell/understat-database
+Understat,La Liga,2015/16,2015,380,380,380,9082,1014,29,1069.0017981086858,1,mexwell/understat-database
+Understat,La Liga,2016/17,2016,380,380,380,9162,1096,22,967.7586920144968,1,mexwell/understat-database
+Understat,La Liga,2017/18,2017,380,380,380,9174,994,30,1059.783885134384,1,mexwell/understat-database
+Understat,La Liga,2018/19,2018,380,380,380,9273,953,30,1069.7246612044983,1,mexwell/understat-database
+Understat,La Liga,2019/20,2019,380,380,380,8604,924,18,986.764727733098,1,mexwell/understat-database
+Understat,La Liga,2020/21,2020,380,380,380,8132,922,31,966.6148970844224,1,mexwell/understat-database
+Understat,La Liga,2021/22,2021,380,380,380,8977,926,25,1012.8783129234798,1,mexwell/understat-database
+Understat,La Liga,2022/23,2022,380,380,380,9374,922,33,1066.8971163360402,1,mexwell/understat-database
+Understat,La Liga,2023/24,2023,380,380,380,9311,977,28,1106.5469606905244,1,mexwell/understat-database
+Understat,Bundesliga,2014/15,2014,306,306,306,8013,822,20,815.7161158919334,1,mexwell/understat-database
+Understat,Bundesliga,2015/16,2015,306,306,306,7915,837,29,876.4236572505906,1,mexwell/understat-database
+Understat,Bundesliga,2016/17,2016,306,306,306,7646,860,17,853.3343864623457,1,mexwell/understat-database
+Understat,Bundesliga,2017/18,2017,306,306,306,7737,835,20,829.7153301378712,1,mexwell/understat-database
+Understat,Bundesliga,2018/19,2018,306,306,306,8264,954,19,988.5656187278219,1,mexwell/understat-database
+Understat,Bundesliga,2019/20,2019,306,306,306,8148,954,28,970.9492762559094,1,mexwell/understat-database
+Understat,Bundesliga,2020/21,2020,306,306,306,7590,901,27,887.5942190345377,1,mexwell/understat-database
+Understat,Bundesliga,2021/22,2021,306,306,306,7949,923,31,971.913922843989,1,mexwell/understat-database
+Understat,Bundesliga,2022/23,2022,306,306,306,7815,948,23,940.2096214140765,1,mexwell/understat-database
+Understat,Bundesliga,2023/24,2023,306,306,306,8506,960,25,1036.0328447357751,1,mexwell/understat-database
+Understat,Serie A,2014/15,2014,380,380,380,10079,988,36,995.5525806718506,1,mexwell/understat-database
+Understat,Serie A,2015/16,2015,380,380,380,9849,951,28,973.2633971134201,1,mexwell/understat-database
+Understat,Serie A,2016/17,2016,380,380,380,10146,1096,27,1065.9155659619719,1,mexwell/understat-database
+Understat,Serie A,2017/18,2017,380,380,380,9794,981,36,989.9382167095318,1,mexwell/understat-database
+Understat,Serie A,2018/19,2018,380,380,380,10587,988,31,1056.46900128806,1,mexwell/understat-database
+Understat,Serie A,2019/20,2019,380,380,380,10898,1122,32,1153.894379957579,1,arkadiusz-karos/soccer-data-of-teams-players-and-shots-2018-2023; mexwell/understat-database
+Understat,Serie A,2020/21,2020,380,380,380,9517,1129,31,1154.410007674247,1,mexwell/understat-database
+Understat,Serie A,2021/22,2021,380,380,380,9932,1053,36,1107.9760731989518,1,mexwell/understat-database
+Understat,Serie A,2022/23,2022,380,380,380,9675,944,30,1022.8141401582398,1,mexwell/understat-database
+Understat,Serie A,2023/24,2023,380,380,380,9728,971,21,1063.2399824219756,1,mexwell/understat-database
+Understat,Ligue 1,2017/18,2017,380,380,380,9467,997,36,988.8919176775962,1,mexwell/understat-database
+Understat,Ligue 1,2018/19,2018,380,380,380,9416,948,24,984.7400720613077,1,arkadiusz-karos/soccer-data-of-teams-players-and-shots-2018-2023; mexwell/understat-database
+Understat,Ligue 1,2020/21,2020,380,380,380,8921,1022,27,1023.2368519124575,1,mexwell/understat-database
+Understat,Ligue 1,2021/22,2021,380,380,380,9132,1033,34,1047.392866875045,1,mexwell/understat-database
+Understat,Ligue 1,2022/23,2022,380,380,380,9345,1030,37,1140.8720137667842,1,mexwell/understat-database
+Understat,Ligue 1,2023/24,2023,306,306,306,7827,806,20,926.5907771186903,1,mexwell/understat-database

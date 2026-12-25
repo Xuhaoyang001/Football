@@ -10,6 +10,8 @@ Inputs
 
 The script performs no network requests. The source-site access attempts and
 snapshot dates are recorded in the generated manifest and in the README.
+Only competition-seasons that had finished by the snapshot date are kept;
+this uses the same cutoff rule as the career build and validators.
 """
 from __future__ import annotations
 
@@ -21,6 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
+
+from season_scope import is_complete_season
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +51,8 @@ PLAYERS = {
 }
 
 # Mirrors the project's career-data scope. Anything not listed here is kept in
-# the SofaScore table with category="other", so no downloaded season is lost.
+# the SofaScore table with category="other", so the different tournament
+# categories remain auditable after the complete-season filter is applied.
 CATEGORY = {
     "LaLiga": "league",
     "Ligue 1": "league",
@@ -236,6 +241,14 @@ def build_sofascore():
         subset=["player_key", "tournament_id", "season", "team_id"], keep="first"
     )
     dropped_cached_duplicates = before - len(frame)
+    complete_mask = frame.apply(
+        lambda row: is_complete_season(
+            row["category"], row["tournament"], row["season"]
+        ),
+        axis=1,
+    )
+    removed_incomplete = int((~complete_mask).sum())
+    frame = frame.loc[complete_mask].copy()
     frame = frame.sort_values(
         ["player_key", "season_start", "season", "category", "tournament"],
         kind="stable",
@@ -244,6 +257,7 @@ def build_sofascore():
         "raw_files": file_count,
         "rows_after_normalization": before,
         "cached_duplicates_removed": dropped_cached_duplicates,
+        "incomplete_seasons_removed": removed_incomplete,
         "rows": len(frame),
         "career_scope_rows": int(frame["in_career_scope"].sum().item()),
     }
@@ -457,7 +471,7 @@ def main():
             },
         },
         "notes": [
-            "SofaScore table keeps every 2014+ downloaded season, including tournaments outside the career-table scope; filter in_career_scope=True to reproduce the career source window.",
+            "Only complete competition-seasons are kept (snapshot cutoff 2026-12-25); incomplete split-year 2026/27 club seasons, the in-progress UEFA Nations League season and calendar-year 2026 friendly seasons are excluded. The 2026 MLS season ended on 2026-12-18 and is retained. SofaScore retains tournaments outside the career-table scope with category=other.",
             "Missing source statistics stay blank; they are not filled with zero.",
             "FBref season_start is recomputed from the season code; its snapshot has malformed values such as 1717 for 2017/18 and 1818 for 2018/19.",
             "Understat, FBref and WhoScored differ in model and coverage; their xG/xA values are not summed together here.",
@@ -470,6 +484,7 @@ def main():
     for filename, frame in outputs.items():
         print(f"{filename}: {len(frame)} rows")
     print(f"SofaScore raw files: {sofa_audit['raw_files']}; cached duplicates removed: {sofa_audit['cached_duplicates_removed']}")
+    print(f"Incomplete seasons removed: {sofa_audit['incomplete_seasons_removed']}")
     print(f"Wrote {OUT_DIR}")
 
 

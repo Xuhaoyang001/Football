@@ -632,6 +632,11 @@ def main():
         data = read_cache("standings", f"{code}_{year}")
         parsed = parse_standings(code, year, data)
         if parsed:
+            # Every input to this script has already passed is_complete_season.
+            # The standings snapshot is therefore final, even when the data
+            # provider's administrative endDate is later than the last match
+            # (MLS 2026: final 2026-12-18, ESPN endDate 2026-12-31).
+            parsed["provisional"] = False
             parsed_standings[(code, year)] = parsed
 
     def top4_for_league(league_name, year, opponent):

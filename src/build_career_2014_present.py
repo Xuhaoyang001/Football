@@ -24,6 +24,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from season_scope import AS_OF_DATE, is_complete_season
+
 ROOT = Path(__file__).resolve().parents[1]
 SOFA_BASE = Path("D:/足球/sofascore_data")
 SOURCE_DIR = ROOT / "data" / "sources"
@@ -521,6 +523,23 @@ def main():
                 incident = {}
             team_id = maps["playedForTeamMap"].get(str(eid))
             groups[(cat, tournament, label)].append((eid, event, team_id, stat, incident))
+
+        # Only complete competition-seasons belong in the 2014-present tables.
+        # The four groups removed by this snapshot are Ronaldo Saudi Pro
+        # League 2026/27, Ronaldo UEFA Nations League 2026/27, and both
+        # players' calendar-year 2026 international friendlies. Messi's
+        # 2026 MLS season finished on 2026-12-18 and is retained.
+        excluded_groups = [
+            key for key in groups
+            if not is_complete_season(key[0], key[1], key[2])
+        ]
+        for key in excluded_groups:
+            groups.pop(key, None)
+        if excluded_groups:
+            print(
+                f"{player_key}: excluded incomplete seasons:",
+                "; ".join(f"{c}/{t}/{s}" for c, t, s in sorted(excluded_groups)),
+            )
 
         for (cat, tournament, label), events in sorted(groups.items(), key=lambda kv: (kv[0][0], kv[0][2], kv[0][1])):
             # Season file selection: prefer the team that actually played.

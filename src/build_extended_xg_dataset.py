@@ -6,9 +6,11 @@ Two source-native tables are produced so provider xG values are never mixed:
 * ``league_shots.csv`` — Understat shots for four complete top-five league
   histories from 2014/15 through 2023/24, plus Ligue 1 from 2017/18 onward.
   Two missing matches are restored from a second public Understat snapshot.
-* ``statsbomb_international_shots.csv`` — all StatsBomb Open Data senior men's
-  World Cup matches (every available edition from 1958 onward) and all other
-  senior men's international tournaments in the catalogue.
+  Any league season with fewer matches than its completed format requires is
+  excluded in full (for example the curtailed 2019/20 Ligue 1 season).
+* ``statsbomb_international_shots.csv`` — senior men's World Cup and other
+  international tournament shots from the complete editions available in the
+  selected StatsBomb Open Data manifest.
 
 Raw Kaggle downloads are intentionally kept outside Git. The local paths used
 for this build are documented in ``data/model/README.md``.
@@ -61,9 +63,7 @@ def expected_played_matches(league: str, season: int) -> int:
     if league == "Bundesliga":
         return 306
     if league == "Ligue_1" and season == 2023:
-        return 306
-    if league == "Ligue_1" and season == 2019:
-        return 279  # official 2019/20 curtailed season: all played matches included
+        return 306  # 18-team, two-round format completed in 2023/24
     return 380
 
 
@@ -137,12 +137,25 @@ def build_league_table(understat_root: Path, repair_path: Path, processed_dir: P
     league_shots = league_shots.drop_duplicates(["league", "match_id", "shot_id"], keep="last")
     league_shots = league_shots.sort_values(["league", "season", "match_date", "match_id", "minute", "shot_id"])
 
+    excluded_seasons = []
+    excluded_pairs = set()
     for league, (league_name, slug, first_season) in LEAGUES.items():
         for season in range(first_season, 2024):
             rows = league_shots[league_shots["league"].eq(league) & league_shots["season"].eq(season)]
             expected = expected_played_matches(league, season)
             matches = rows["match_id"].nunique()
-            if matches != expected:
+            if matches < expected:
+                excluded_pairs.add((league, int(season)))
+                excluded_seasons.append(
+                    {
+                        "league": league_name,
+                        "season": f"{season}/{str(season + 1)[-2:]}",
+                        "matches_available": int(matches),
+                        "matches_required_for_complete_season": int(expected),
+                    }
+                )
+                continue
+            if matches > expected:
                 raise AssertionError(f"{league} {season}: {matches} matches, expected {expected}")
             coverage_rows.append(
                 {
@@ -152,8 +165,7 @@ def build_league_table(understat_root: Path, repair_path: Path, processed_dir: P
                     "season_start": season,
                     "matches_included": int(matches),
                     "matches_expected_official_played": int(expected),
-                    "scheduled_league_matches": 380 if league == "EPL" or league in {"La_Liga", "Serie_A", "Ligue_1"} else 306,
-                    "official_shortened_season": int(league == "Ligue_1" and season == 2019),
+                    "scheduled_league_matches": int(expected),
                     "shots": int(len(rows)),
                     "goals": int(rows["is_goal"].sum()),
                     "own_goals_excluded_from_model": int(rows["is_own_goal"].sum()),
@@ -162,6 +174,8 @@ def build_league_table(understat_root: Path, repair_path: Path, processed_dir: P
                     "source": "; ".join(sorted(rows["source_snapshot"].unique())),
                 }
             )
+    excluded_rows = pd.MultiIndex.from_frame(league_shots[["league", "season"]]).isin(excluded_pairs)
+    league_shots = league_shots.loc[~excluded_rows].copy()
     coverage = pd.DataFrame(coverage_rows)
     results_dir.mkdir(parents=True, exist_ok=True)
     processed_dir.mkdir(parents=True, exist_ok=True)
@@ -172,11 +186,15 @@ def build_league_table(understat_root: Path, repair_path: Path, processed_dir: P
         f"leagues: {league_shots['league'].nunique()}; seasons: {coverage.shape[0]}"
     )
     print(coverage.groupby("league").agg(seasons=("season", "size"), matches=("matches_included", "sum"), shots=("shots", "sum")).to_string())
+    if excluded_seasons:
+        print("Excluded incomplete league seasons:")
+        for item in excluded_seasons:
+            print(" ", item)
     if missing_matches:
-        print("Matches repaired from the second Understat snapshot:")
+        print("Match-count gaps before second-snapshot repair (incomplete seasons are dropped):")
         for league, season, expected, have in missing_matches:
-            print(" ", league, season, f"{have}/{expected} -> {expected}")
-    return league_shots, coverage
+            print(" ", league, season, f"{have}/{expected}")
+    return league_shots, coverage, excluded_seasons
 
 
 def parse_statsbomb(selected_path: Path, events_dir: Path):
@@ -300,7 +318,9 @@ def main() -> None:
     parser.add_argument("--results-dir", type=Path, default=ROOT / "results/xg_extended")
     args = parser.parse_args()
     args.results_dir.mkdir(parents=True, exist_ok=True)
-    league_shots, league_cov = build_league_table(args.understat_root, args.repair_shots, args.processed_dir, args.results_dir)
+    league_shots, league_cov, excluded_seasons = build_league_table(
+        args.understat_root, args.repair_shots, args.processed_dir, args.results_dir
+    )
     sb_shots, sb_cov = build_statsbomb_table(args.selected, args.events_dir, args.processed_dir, args.results_dir)
     summary = {
         "providers": ["Understat", "StatsBomb"],
@@ -314,6 +334,7 @@ def main() -> None:
         "statsbomb_editions": int(sb_shots["season_key"].nunique()),
         "world_cup_editions": int(sb_cov.loc[sb_cov["category"].eq("world_cup"), "season_key"].nunique()),
         "national_other_editions": int(sb_cov.loc[sb_cov["category"].eq("national_team_other"), "season_key"].nunique()),
+        "excluded_incomplete_league_seasons": excluded_seasons,
     }
     (args.results_dir / "extended_dataset_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))

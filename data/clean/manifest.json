@@ -1,10 +1,10 @@
 {
-  "generated_at_utc": "2026-12-24T10:57:35+00:00",
+  "generated_at_utc": "2026-12-25T07:29:54+00:00",
   "source_snapshot_date": "2026-12-22",
   "live_access_check_date": "2026-12-24",
   "files": {
     "sofascore_player_seasons.csv": {
-      "rows": 141,
+      "rows": 136,
       "players": [
         "messi",
         "ronaldo"
@@ -12,8 +12,8 @@
       "season_start_min": 2014,
       "season_start_max": 2026,
       "rows_by_player": {
-        "messi": 66,
-        "ronaldo": 75
+        "messi": 65,
+        "ronaldo": 71
       }
     },
     "understat_player_seasons.csv": {
@@ -60,8 +60,9 @@
     "raw_files": 142,
     "rows_after_normalization": 142,
     "cached_duplicates_removed": 1,
-    "rows": 141,
-    "career_scope_rows": 78
+    "incomplete_seasons_removed": 5,
+    "rows": 136,
+    "career_scope_rows": 76
   },
   "sources": {
     "sofascore": {
@@ -90,7 +91,7 @@
     }
   },
   "notes": [
-    "SofaScore table keeps every 2014+ downloaded season, including tournaments outside the career-table scope; filter in_career_scope=True to reproduce the career source window.",
+    "Only complete competition-seasons are kept (snapshot cutoff 2026-12-25); incomplete split-year 2026/27 club seasons, the in-progress UEFA Nations League season and calendar-year 2026 friendly seasons are excluded. The 2026 MLS season ended on 2026-12-18 and is retained. SofaScore retains tournaments outside the career-table scope with category=other.",
     "Missing source statistics stay blank; they are not filled with zero.",
     "FBref season_start is recomputed from the season code; its snapshot has malformed values such as 1717 for 2017/18 and 1818 for 2018/19.",
     "Understat, FBref and WhoScored differ in model and coverage; their xG/xA values are not summed together here."

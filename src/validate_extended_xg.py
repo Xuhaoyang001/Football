@@ -64,12 +64,12 @@ def main():
     summary = json.loads((args.results_dir / "extended_dataset_summary.json").read_text(encoding="utf-8"))
 
     # ---- Source tables ----
-    require(len(league) == 427889, f"league shots {len(league)}")
-    require(league["match_id"].nunique() == 16945, "league match count")
+    require(len(league) == 421077, f"league shots {len(league)}")
+    require(league["match_id"].nunique() == 16666, "league match count")
     require(league["league"].nunique() == 5, "league count")
-    require(int(league["is_goal"].sum()) == 45689, "league goal count")
-    require(int(league["is_own_goal"].sum()) == 1389, "league own-goal count")
-    require(int(league["is_own_goal"].eq(0).sum()) == 426500, "league model-eligible shot count")
+    require(int(league["is_goal"].sum()) == 45008, "league goal count")
+    require(int(league["is_own_goal"].sum()) == 1366, "league own-goal count")
+    require(int(league["is_own_goal"].eq(0).sum()) == 419711, "league model-eligible shot count")
     require(not league.duplicated(["league", "match_id", "shot_id"]).any(), "duplicate Understat shot id")
     require(league["xg"].between(0, 1).all(), "Understat xG outside [0,1]")
     require(set(league["provider"].unique()) == {"Understat"}, "league provider")
@@ -79,14 +79,27 @@ def main():
     dy = league["y"].astype(float) * 80.0 - 40.0
     check_dist = np.sqrt(dx**2 + dy**2)
     require(np.allclose(check_dist, league["distance"].astype(float), atol=1e-7), "Understat distance scale")
-    require(len(league_cov) == 47, "league coverage rows")
+    require(len(league_cov) == 46, "league coverage rows")
     require(league_cov["complete_for_model"].eq(1).all(), "incomplete league season included")
-    require(int(league_cov["matches_included"].sum()) == 16945, "league coverage matches")
-    require(int(league_cov["shots"].sum()) == 427889, "league coverage shots")
-    expected_seasons = {"Premier League": 10, "La Liga": 10, "Bundesliga": 10, "Serie A": 10, "Ligue 1": 7}
+    require(int(league_cov["matches_included"].sum()) == 16666, "league coverage matches")
+    require(int(league_cov["shots"].sum()) == 421077, "league coverage shots")
+    expected_seasons = {"Premier League": 10, "La Liga": 10, "Bundesliga": 10, "Serie A": 10, "Ligue 1": 6}
     require(league_cov.groupby("league").size().to_dict() == expected_seasons, "league season counts")
-    l1_2019 = league_cov.loc[league_cov["league"].eq("Ligue 1") & league_cov["season"].eq("2019/20")].iloc[0]
-    require(int(l1_2019["official_shortened_season"]) == 1 and int(l1_2019["matches_included"]) == 279, "Ligue 1 2019/20 official shortened season")
+    require(
+        not (league_cov["league"].eq("Ligue 1") & league_cov["season"].eq("2019/20")).any(),
+        "curtailed Ligue 1 2019/20 season must be excluded",
+    )
+    require(
+        not (league["league"].eq("Ligue_1") & league["season"].eq(2019)).any(),
+        "curtailed Ligue 1 2019/20 shots must not be in the raw model table",
+    )
+    require(
+        league_cov["matches_included"].eq(league_cov["matches_expected_official_played"]).all()
+        and league_cov["scheduled_league_matches"].eq(league_cov["matches_expected_official_played"]).all(),
+        "only fully played league seasons may be included",
+    )
+    l1_2023 = league_cov.loc[league_cov["league"].eq("Ligue 1") & league_cov["season"].eq("2023/24")].iloc[0]
+    require(int(l1_2023["matches_included"]) == 306 and int(l1_2023["scheduled_league_matches"]) == 306, "Ligue 1 2023/24 18-team completed season")
 
     require(len(intl) == 7622, f"StatsBomb international shots {len(intl)}")
     require(intl["match_id"].nunique() == 314, "StatsBomb international match count")
@@ -105,8 +118,21 @@ def main():
     require(len(other_cov) == 4 and other_cov["edition_complete"].eq(1).all(), "national other tournaments coverage")
     require(int(other_cov["matches"].sum()) == 186 and int(other_cov["shots"].sum()) == 4502, "national other coverage totals")
     require(set(other_cov["season_key"]) == {"euro_2020", "afcon_2023", "euro_2024", "copa_america_2024"}, "other tournament set")
-    require(summary["league_shots"] == 427889 and summary["statsbomb_international_shots"] == 7622, "dataset summary counts")
-    require(summary["league_own_goals_kept_in_raw_but_excluded_from_model"] == 1389, "dataset summary own goals")
+    require(summary["league_shots"] == 421077 and summary["statsbomb_international_shots"] == 7622, "dataset summary counts")
+    require(summary["league_seasons"] == 46, "dataset summary season count")
+    require(summary["league_own_goals_kept_in_raw_but_excluded_from_model"] == 1366, "dataset summary own goals")
+    require(
+        summary["excluded_incomplete_league_seasons"]
+        == [
+            {
+                "league": "Ligue 1",
+                "season": "2019/20",
+                "matches_available": 279,
+                "matches_required_for_complete_season": 380,
+            }
+        ],
+        "incomplete-season exclusion audit",
+    )
     require(summary["world_cup_editions"] == 2 and summary["national_other_editions"] == 4, "dataset summary edition counts")
 
     # ---- Model outputs ----
@@ -121,11 +147,15 @@ def main():
     importance = pd.read_csv(args.results_dir / "extended_feature_importance.csv")
     intervals = pd.read_csv(args.results_dir / "extended_test_metric_confidence_intervals.csv")
 
-    require(len(pred) == 434122, f"model shots {len(pred)}")
+    require(len(pred) == 427333, f"model shots {len(pred)}")
     require(pred["shot_uid"].nunique() == len(pred), "duplicate model shot_uid")
-    require(int(pred["is_goal"].sum()) == 46437, "model goal count")
-    require(pred["match_group"].nunique() == 17259, "model match count")
-    require(pred["provider"].value_counts().to_dict() == {"Understat": 426500, "StatsBomb": 7622}, "model provider split")
+    require(int(pred["is_goal"].sum()) == 45756, "model goal count")
+    require(pred["match_group"].nunique() == 16980, "model match count")
+    require(pred["provider"].value_counts().to_dict() == {"Understat": 419711, "StatsBomb": 7622}, "model provider split")
+    require(
+        not (pred["provider"].eq("Understat") & pred["scope_key"].eq("ligue_1_2019_20")).any(),
+        "curtailed Ligue 1 2019/20 shots must not be in the modeled table",
+    )
     require(not pred[["distance", "angle_deg", "abs_y", "body_part", "play_type"]].isna().any().any(), "prediction features missing")
     candidates = selection["candidate_models"]
     require(set(candidates) == {"logistic", "rf", "hgb", "dummy"}, "candidate model keys")
@@ -140,8 +170,8 @@ def main():
     train_mask = ~holdout_mask
     require(int(holdout_mask.sum()) == 1453, "holdout shot count")
     require(pred.loc[holdout_mask, "match_group"].nunique() == 64, "holdout match count")
-    require(int(train_mask.sum()) == 432669, "training shot count")
-    require(pred.loc[train_mask, "match_group"].nunique() == 17195, "training match count")
+    require(int(train_mask.sum()) == 425880, "training shot count")
+    require(pred.loc[train_mask, "match_group"].nunique() == 16916, "training match count")
     require((pred.loc[holdout_mask, "xg_source"] == "2022_world_cup_holdout").all(), "holdout xg_source")
     require((pred.loc[train_mask, "xg_source"] == "training_pool_oof").all(), "training xg_source")
     require(set(pred.loc[train_mask, "cv_fold"].unique()) == {1, 2, 3, 4, 5}, "cv fold values")
@@ -153,8 +183,10 @@ def main():
     trained = metrics.loc[metrics["model_key"].isin(candidates)]
     best_by_cv = trained.loc[trained["cv_log_loss"].idxmin(), "model_key"]
     require(best_by_cv == selection["best_model"], "best model is not minimum CV log loss")
-    require(selection["train_shots"] == 432669 and selection["holdout_shots"] == 1453, "selection counts")
-    require(selection["train_matches"] == 17195 and selection["holdout_matches"] == 64, "selection match counts")
+    require(selection["train_shots"] == 425880 and selection["holdout_shots"] == 1453, "selection counts")
+    require(selection["train_matches"] == 16916 and selection["holdout_matches"] == 64, "selection match counts")
+    require(selection["data"]["league_shots"] == 419711 and selection["data"]["league_seasons"] == 46, "selection league scope")
+    require(selection["data"]["own_goals_excluded"] == 1366, "selection own-goal count")
     require(selection["folds"] == 5, "selection folds")
     for name in candidates:
         row = metrics.loc[metrics["model_key"].eq(name)].iloc[0]
@@ -168,18 +200,18 @@ def main():
     require(test["xg_source"].eq("2022_world_cup_holdout").all(), "test rows not from holdout")
     require(np.allclose(test["xg_best"].to_numpy(), pred.loc[holdout_mask, "xg_best"].to_numpy()), "test predictions differ from full table")
 
-    require(len(edition) == 53, f"edition metrics rows {len(edition)}")
-    require(int(edition["shots"].sum()) == 434122, "edition shots sum")
-    require(edition["evaluation"].value_counts().to_dict() == {"cv_oof": 52, "holdout": 1}, "edition evaluation split")
+    require(len(edition) == 52, f"edition metrics rows {len(edition)}")
+    require(int(edition["shots"].sum()) == 427333, "edition shots sum")
+    require(edition["evaluation"].value_counts().to_dict() == {"cv_oof": 51, "holdout": 1}, "edition evaluation split")
     holdout_edition = edition.loc[edition["evaluation"].eq("holdout")].iloc[0]
     require(holdout_edition["scope_key"] == "world_cup_2022" and int(holdout_edition["shots"]) == 1453, "holdout edition row")
     require(len(scope) == 10, f"scope rows {len(scope)}")
-    require(int(scope.loc[scope["scope_key"].eq("overall_cv"), "shots"].iloc[0]) == 432669, "scope overall_cv shots")
+    require(int(scope.loc[scope["scope_key"].eq("overall_cv"), "shots"].iloc[0]) == 425880, "scope overall_cv shots")
     require(int(scope.loc[scope["scope_key"].eq("overall_holdout"), "shots"].iloc[0]) == 1453, "scope holdout shots")
-    require(int(scope.loc[scope["scope_key"].eq("league"), "shots"].iloc[0]) == 426500, "scope league shots")
+    require(int(scope.loc[scope["scope_key"].eq("league"), "shots"].iloc[0]) == 419711, "scope league shots")
     require(int(scope.loc[scope["scope_key"].eq("world_cup_cv"), "shots"].iloc[0]) == 1667, "scope world cup train shots")
     require(int(scope.loc[scope["scope_key"].eq("national_team_other"), "shots"].iloc[0]) == 4502, "scope other shots")
-    require(len(provider_source) == 2 and int(provider_source["shots"].sum()) == 434122, "provider source metrics")
+    require(len(provider_source) == 2 and int(provider_source["shots"].sum()) == 427333, "provider source metrics")
     require(len(calibration) == 8 and int(calibration["n"].sum()) == 1453, "calibration bins")
     require(set(importance["feature"]) == set(selection["features"]), "importance features")
     require(len(intervals) == 12, "confidence interval rows")

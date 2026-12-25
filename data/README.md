@@ -1,21 +1,23 @@
-# 数据字典
+﻿# 数据字典
 
 本目录只包含 2014 至今的梅西/C罗数据。流程脚本见 [`../src/`](../src/)，总体口径见 [`../README.md`](../README.md)。
+
+**完整赛季口径**：数据快照截至 2026-12-25；`processed/` 的逐场、分组、强队、关键球和 `clean/` 四源表均只保留此时已经完整结束的赛事-赛季。与主表同口径，赛季不能仅按自然年判断，必须看赛事-赛季的结束状态。因此梅西/C罗合计 1,167 场（剔除 4 个进行中的生涯赛事-赛季，共 22 场；梅西的 MLS 2026 已确认于 12 月 18 日结束并保留），SofaScore 清洗表 136 行（142 条原始快照先去重 1 条，再剔除 5 个未完整结束的赛事-赛季）。所有行均为赛季最终口径，`top4_provisional` 保留但本快照全为 0。
 
 ## 文件
 
 | 文件 | 行数 | 粒度 |
 |---|---:|---|
 | `processed/career_totals.csv` | 12 | 球员 × 六种口径（联赛、欧冠、世界杯、国家队其他比赛、国家队合计、全部赛事），含关键球列 |
-| `processed/career_group_totals.csv` | 97 | 球员 × 赛事 × 赛季 |
-| `processed/career_match_log.csv` | 1,189 | 球员 × 比赛，含强队标记和关键球判定 |
-| `processed/career_coverage.csv` | 97 | 球员 × 赛事 × 赛季的来源与覆盖审计 |
+| `processed/career_group_totals.csv` | 93 | 球员 × 赛事 × 完整赛季 |
+| `processed/career_match_log.csv` | 1,167 | 球员 × 比赛，含强队标记和关键球判定 |
+| `processed/career_coverage.csv` | 93 | 球员 × 赛事 × 完整赛季的来源与覆盖审计 |
 | `processed/career_strong_totals.csv` | 4 | 球员 × 联赛/欧冠强队 |
-| `processed/career_strong_group_totals.csv` | 44 | 球员 × 强队口径 × 赛事/赛季 |
+| `processed/career_strong_group_totals.csv` | 43 | 球员 × 强队口径 × 赛事/完整赛季 |
 | `processed/career_key_goal_totals.csv` | 12 | 球员 × 六种口径的关键球 |
-| `processed/career_key_goal_group_totals.csv` | 97 | 球员 × 赛事 × 赛季的关键球 |
+| `processed/career_key_goal_group_totals.csv` | 93 | 球员 × 赛事 × 完整赛季的关键球 |
 | `sources/*.csv` | 5 个文件 | 进入构建脚本的 2014+ 指标源筛选结果 |
-| `clean/sofascore_player_seasons.csv` | 141 | 球员 × 赛事 × 赛季 × 球队（SofaScore 原始赛季快照清洗） |
+| `clean/sofascore_player_seasons.csv` | 136 | 球员 × 赛事 × 完整赛季 × 球队（SofaScore 原始赛季快照清洗） |
 | `clean/understat_player_seasons.csv` | 19 | 球员 × 联赛 × 赛季 × 球队 |
 | `clean/fbref_player_seasons.csv` | 13 | 球员 × 联赛 × 赛季 × 球队 |
 | `clean/whoscored_player_seasons.csv` | 10 | 球员 × 联赛 × 赛季 × 球队 |
@@ -91,7 +93,7 @@ xG / xA 与来源窗口：
 - `xg_event_matches`, `xg_event_minutes`, `xa_event_matches`, `xa_event_minutes`, `progressive_carries_event_matches`, `progressive_carries_event_minutes`：各自的覆盖窗口。
 - `goals_per90`, `assists_per90`, `shots_per90`, `key_passes_per90`, `passes_per90`, `passes_completed_per90`, `big_chances_created_per90`, `dribbles_completed_per90`, `dribbles_attempted_per90`, `xg_event_per90`, `xa_event_per90`, `progressive_carries_event_per90`。
 - `pass_accuracy`, `dribble_success_rate`, `xg_event_coverage`, `xa_event_coverage`, `progressive_carries_event_coverage`, `minutes_coverage`。
-- 分组文件额外带 `season`, `tournament`, `season_id`；当前 44 行。逐场的 `top4_provisional` 标识是否使用未完成赛季的当前积分榜。
+- 分组文件额外带 `season`, `tournament`, `season_id`；当前 43 行，均为完整赛季。逐场的 `top4_provisional` 字段保留用于兼容；本快照没有进行中赛季，全部为 0。
 
 ## career_key_goal_totals.csv / career_key_goal_group_totals.csv
 
@@ -101,7 +103,7 @@ xG / xA 与来源窗口：
 - `key_goal_matches`：有严格关键球的场次；`key_goal_coverage_matches` / `key_goal_coverage_goals` / `key_goal_minutes_coverage`：可判定场次、进球、分钟占总量的比例。
 - `key_goals_per90`, `equalizing_goals_per90`, `go_ahead_goals_per90`, `key_goals_broad_per90`, `goals_while_trailing_per90`, `goals_while_tied_per90`；每分钟按 `key_goal_minutes`。
 - `key_goal_share`, `key_goal_share_broad`：严格/广义关键球占可判定进球的比例。
-- 分组文件额外带 `season`, `tournament`, `season_id`；当前 97 行。
+- 分组文件额外带 `season`, `tournament`, `season_id`；当前 93 行，均为完整赛季。
 
 ## career_match_log.csv
 
@@ -135,18 +137,18 @@ xG / xA 与来源窗口：
 
 这些文件只保留进入本项目 2014+ 口径的球员与赛事；原始 SofaScore JSON 不在仓库内，默认位于 `D:/足球/sofascore_data`。
 
-强队排名和关键球时间线来自 ESPN 公开接口，缓存默认位于 `D:/足球/espn_cache`，不在仓库内；ESPN 不提供 xG/xA 模型。关键球缺口的逐场原因见 `career_match_log.csv` 的 `key_goal_status`。
+强队排名和关键球时间线来自 ESPN 公开接口，缓存默认位于 `D:/足球/espn_cache`，不在仓库内；ESPN 不提供 xG/xA 模型。关键球的逐场判定状态见 `career_match_log.csv` 的 `key_goal_status`。
 
 ## clean/ 四源清洗表
 
-`data/clean/` 中每个来源一张表，均只包含 2014 年及以后的梅西/C罗赛季记录。输出使用 UTF-8 with BOM；空单元格表示来源未提供该统计，不表示 0。所有表均保留 `source`, `player_key`, `player`；SofaScore 和 WhoScored 表另含 `player_zh`。赛季用 `season`（跨年赛季如 `2014/15`）和 `season_start`（起始年，如 `2014`）表示。
+`data/clean/` 中每个来源一张表，均只包含 2014 年及以后、且截至 2026-12-25 已经完整结束的梅西/C罗赛事-赛季记录。输出使用 UTF-8 with BOM；空单元格表示来源未提供该统计，不表示 0。所有表均保留 `source`, `player_key`, `player`；SofaScore 和 WhoScored 表另含 `player_zh`。赛季用 `season`（跨年赛季如 `2014/15`）和 `season_start`（起始年，如 `2014`）表示。
 
 ### sofascore_player_seasons.csv
 
-- 数据来源：本机保存的 SofaScore 球员赛季原始 JSON，覆盖 2014–2026 年，包含生涯主表四类赛事以外的全部 2014+ 赛季；`in_career_scope` 可筛回主表使用的 `league` / `champions_league` / `world_cup` / `national_other`，其他赛事记为 `other`。
+- 数据来源：本机保存的 SofaScore 球员赛季原始 JSON，覆盖 2014–2026 年已完整结束的赛季，包含生涯主表四类赛事以外的完整赛季；`in_career_scope` 可筛回主表使用的 `league` / `champions_league` / `world_cup` / `national_other`，其他赛事记为 `other`。
 - 身份与范围：`sofascore_player_id`, `category`, `category_zh`, `tournament`, `tournament_id`, `season_id`, `team`, `team_id`。
 - 统计列：`appearances`, `starts`, `minutes`, `goals`, `assists`, `penalty_goals`, `shots`, `shots_on_target`, `key_passes`, `big_chances_created`, `expected_goals`, `expected_assists`, `expected_goals_on_target`, `total_passes`, `accurate_passes`, `pass_accuracy_pct`, `successful_dribbles`, `attempted_dribbles`, `dribble_success_pct`, `touches`, `average_rating`, `total_rating`, `rating_matches`, `yellow_cards`, `red_cards`。
-- 清洗：赛季标签由原始 `year/name` 统一；同一球员、赛事、赛季、球队有多个缓存快照时保留出场/分钟更完整的一条（当前 142 条原始快照去重为 141 行，丢掉 1 条重复）；不把空值填成 0。
+- 清洗：赛季标签由原始 `year/name` 统一；同一球员、赛事、赛季、球队有多个缓存快照时保留出场/分钟更完整的一条（当前 142 条原始快照先去重 1 条，再剔除 5 个未完整结束的赛事-赛季，得到 136 行）；不把空值填成 0。整组剔除的五行是：C罗 沙特联 2026/27、C罗 欧国联 2026/27、C罗 亚冠精英联赛 2026/27、C罗 沙特超级杯 2026/27、梅西 俱乐部友谊赛 2026。梅西的 MLS 2026 在 MLS Cup 于 12 月 18 日结束后已确认完整并保留。
 
 ### understat_player_seasons.csv
 
